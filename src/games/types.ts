@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 
 /** Each game gets a quiet accent colour of its own (see .accent-* in styles.css). */
-export type Accent = "neutral" | "coral" | "blue" | "green" | "rose";
+export type Accent = "neutral" | "coral" | "blue" | "green" | "rose" | "violet" | "sky" | "amber" | "teal";
 
 export type Game = {
   /** URL slug: the game lives at /play/<slug> */

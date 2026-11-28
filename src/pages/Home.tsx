@@ -64,7 +64,8 @@ export default function Home() {
             <SurpriseButton className="button button-ghost button-lg" />
           </div>
           <p className="hero-meta mono fade-in" style={vars({ "--delay": "0.5s" })}>
-            {playableCount} playable <span aria-hidden>·</span> {games.length - playableCount} on the way
+            {playableCount} playable
+            {games.length > playableCount && <> <span aria-hidden>·</span> {games.length - playableCount} on the way</>}
             {triedCount > 0 && <> <span aria-hidden>·</span> you've tried {triedCount} of {playableCount}</>}
           </p>
         </div>

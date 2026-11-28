@@ -91,6 +91,19 @@ export const ART: Record<string, ReactElement> = {
       <text x="142" y="62" textAnchor="end" className="lbl">60.0?</text>
     </>
   ),
+  rain: (
+    <>
+      <rect className="draw" pathLength={1} x="24" y="8" width="112" height="94" rx="3" />
+      <path className="fade dash" d="M24 86 H136" />
+      {[[48, 30, 0], [70, 52, 0.1], [92, 40, 0.2], [114, 22, 0.3]].map(([x, y, dl], i) => (
+        <g key={i} className="part" style={ex(0, -10 - i * 3)}>
+          <path className="fade dash" d={`M${x} 14 V${y - 10}`} />
+          <path className={`draw ${i === 1 ? "y hatch" : "solid"}`} style={d(dl)} pathLength={1} d={`M${x} ${y - 7} C${x - 6} ${y}, ${x - 6} ${y + 7}, ${x} ${y + 7} C${x + 6} ${y + 7}, ${x + 6} ${y}, ${x} ${y - 7} Z`} />
+        </g>
+      ))}
+      <text x="132" y="96" textAnchor="end" className="lbl">FINISH</text>
+    </>
+  ),
   plane: (
     <>
       <path className="fade dash" d="M14 92 C50 40 96 30 150 54" />

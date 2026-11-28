@@ -736,6 +736,139 @@ main.is-arcade > .page { flex: 1; display: flex; flex-direction: column; }
   .elv-text { font-size: 18px; }
 }
 
+/* ---------- more accents ---------- */
+.accent-violet { --game: #b39cf6; }
+.accent-sky { --game: #8cc6ec; }
+.accent-amber { --game: #e6b45a; }
+.accent-teal { --game: #5fc8b9; }
+@media (prefers-color-scheme: light) {
+  .accent-violet { --game: #6a4fd1; }
+  .accent-sky { --game: #2b77ab; }
+  .accent-amber { --game: #956511; }
+  .accent-teal { --game: #157a6e; }
+}
+
+/* ==========================================================================
+   Internal Clock
+   ========================================================================== */
+.ic { display: flex; flex-direction: column; align-items: center; gap: 26px; text-align: center; padding: 20px 0; }
+.ic-say { margin: 0; font-size: clamp(20px, 2.4vw, 26px); letter-spacing: -0.02em; max-width: 26ch; }
+.ic-say strong { color: var(--game); font-weight: 500; }
+.ic-targets { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.ic-target-btn {
+  display: grid; justify-items: center; gap: 2px; width: 128px; padding: 20px 0 16px; border: 1px solid var(--line-2); border-radius: 14px;
+  background: var(--surface); transition: border-color var(--t-hover), background var(--t-hover), transform var(--t-press) var(--ease-out);
+}
+.ic-target-btn strong { font-weight: 300; font-size: 44px; line-height: 1; letter-spacing: -0.04em; }
+.ic-target-btn span { font-size: 12px; color: var(--muted); }
+.ic-target-btn:hover { border-color: var(--fg); }
+.ic-target-btn:active { transform: scale(0.97); }
+.ic-target-btn.is-on { border-color: var(--game); background: var(--game-soft); }
+.ic-target-btn.is-on strong { color: var(--game); }
+.ic-hint { margin: 0; font-size: 12px; color: var(--muted); }
+.ic-running { padding-top: 10px; }
+.ic-orb { position: relative; width: 220px; height: 220px; }
+.ic-orb i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--game); opacity: 0; animation: ripple 4s ease-out infinite; }
+.ic-orb i:nth-child(2) { animation-delay: 1.33s; }
+.ic-orb i:nth-child(3) { animation-delay: 2.66s; }
+.ic-orb::after { content: ""; position: absolute; inset: 38%; border-radius: 50%; background: var(--game); opacity: 0.85; animation: breathe-dot 4s ease-in-out infinite; }
+@keyframes ripple { 0% { transform: scale(0.3); opacity: 0.8; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes breathe-dot { 50% { transform: scale(0.82); opacity: 0.6; } }
+.ic-stop { min-width: 200px; height: 60px; font-size: 18px; }
+.ic-line { margin: 8px 0 26px; padding: 34px 0 30px; }
+.ic-track { position: relative; height: 2px; background: var(--line-2); }
+.ic-track i { position: absolute; top: -9px; width: 2px; height: 20px; }
+.ic-track span { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; font-style: normal; white-space: nowrap; }
+.ic-target { background: var(--muted); }
+.ic-target span { top: -22px; color: var(--muted); }
+.ic-you { background: var(--game); animation: slide-in 0.9s var(--ease) both; }
+.ic-you span { top: 24px; color: var(--game); }
+@keyframes slide-in { from { left: 0 !important; opacity: 0; } }
+.ic-history { list-style: none; display: flex; align-items: flex-end; gap: 8px; height: 110px; margin: 26px 0 0; padding: 0 0 22px; border-bottom: 1px solid var(--line); }
+.ic-history li { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; width: 34px; height: 100%; }
+.ic-history i { width: 10px; min-height: 2px; border-radius: 3px; background: var(--game); }
+.ic-history i.is-early { background: var(--muted); }
+.ic-history span { position: absolute; bottom: -20px; font-size: 10px; color: var(--muted); }
+
+/* ==========================================================================
+   Paper Plane Lab
+   ========================================================================== */
+.ppl { display: grid; gap: 18px; }
+.ppl-canvas { display: block; width: 100%; height: auto; aspect-ratio: 960 / 420; max-height: calc(100dvh - 330px); object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.ppl-console { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center; }
+.ppl-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; border: 0; }
+.ppl-controls:disabled { opacity: 0.5; }
+.ppl-slider { display: grid; gap: 8px; font-size: 12px; color: var(--muted); }
+.ppl-slider b { font-weight: 500; color: var(--fg); margin-left: 6px; }
+.ppl-slider input { width: 100%; accent-color: var(--game); height: 28px; cursor: pointer; }
+.ppl-throw { display: grid; grid-template-columns: 12px auto; grid-template-rows: auto auto; column-gap: 12px; align-items: center; }
+.ppl-meter { grid-row: 1 / span 2; width: 8px; height: 64px; border-radius: 4px; background: var(--line); overflow: hidden; display: flex; align-items: flex-end; }
+.ppl-meter i { display: block; width: 100%; height: 100%; background: var(--game); transform-origin: 50% 100%; }
+.ppl-throw-btn { min-width: 190px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ppl-throw-btn.is-charging { background: var(--game); border-color: var(--game); transform: scale(0.97); }
+.ppl-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+.ppl-result { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; min-height: 34px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ppl-result strong { font-weight: 300; font-size: 28px; letter-spacing: -0.03em; color: var(--game); animation: pop 0.35s var(--ease-out); }
+.ppl-verdict { font-weight: 500; }
+.ppl-tip { color: var(--muted); font-size: 15px; }
+
+/* ==========================================================================
+   Pixel Hunt
+   ========================================================================== */
+.ph-intro { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+.ph-demo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 14px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); }
+.ph-demo i { aspect-ratio: 1; border-radius: 3px; background: color-mix(in srgb, var(--game) 70%, var(--bg)); }
+.ph-demo i.is-odd { background: color-mix(in srgb, var(--game) 60%, var(--bg)); animation: odd-pulse 2.4s ease-in-out infinite; }
+@keyframes odd-pulse { 50% { box-shadow: 0 0 0 2px var(--fg); } }
+.ph-sub { margin: 14px 0 26px; font-size: 12px; color: var(--muted); }
+.ph { display: grid; justify-items: center; }
+.ph-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: min(100%, calc((100dvh - 260px) * 1.8), 900px); margin-bottom: 14px; font-size: 13px; }
+.ph-head em { font-style: normal; color: var(--muted); }
+.ph-pips { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
+.ph-pips li { width: 18px; height: 3px; border-radius: 2px; background: var(--line-2); }
+.ph-pips li.is-done { background: var(--game); }
+.ph-pips li.is-now { background: var(--fg); }
+.ph-grid { display: grid; gap: 3px; width: min(100%, calc((100dvh - 260px) * 1.8), 900px); padding: 3px; border-radius: 10px; background: var(--bg); animation: fade-in 0.3s var(--ease); }
+.ph-tile { aspect-ratio: 1; min-width: 0; border: 0; border-radius: 3px; padding: 0; cursor: crosshair; transition: transform var(--t-press) var(--ease-out); }
+.ph-tile:hover { transform: scale(0.94); }
+.ph-tile:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.ph-tile.is-miss { animation: miss 0.35s var(--ease-out); outline: 2px solid var(--danger); }
+@keyframes miss { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.ph-grid.is-found .ph-tile:not(.is-odd) { opacity: 0.35; transition: opacity 0.3s; }
+.ph-tile.is-odd { position: relative; z-index: 1; transform: scale(1.25); box-shadow: 0 0 0 3px var(--fg); transition: transform 0.3s var(--ease); }
+
+/* ==========================================================================
+   Raindrop Race
+   ========================================================================== */
+.rr { display: grid; justify-content: center; }
+.rr.is-wide { grid-template-columns: min(100%, calc((100dvh - 250px) * 900 / 600)); }
+.rr.is-tall { grid-template-columns: min(100%, calc((100dvh - 260px) * 520 / 720)); }
+.rr-canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.rr-canvas.is-wide { aspect-ratio: 900 / 600; }
+.rr-canvas.is-tall { aspect-ratio: 520 / 720; }
+.rr-call { min-height: 1.5em; margin: 16px 0 12px; text-align: center; font-size: clamp(17px, 2vw, 21px); letter-spacing: -0.01em; animation: fade-in 0.3s var(--ease); }
+.rr-picks { display: flex; justify-content: center; gap: 8px; }
+.rr-pick {
+  width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface); font-size: 15px;
+  transition: border-color var(--t-hover), background var(--t-hover), transform var(--t-press) var(--ease-out);
+}
+.rr-pick:hover:not(:disabled) { border-color: var(--game); }
+.rr-pick:active:not(:disabled) { transform: scale(0.94); }
+.rr-pick.is-on { background: var(--game); border-color: var(--game); color: var(--on-fg); }
+.rr-pick:disabled:not(.is-on) { opacity: 0.4; cursor: default; }
+.rr-result { margin-top: 24px; }
+
+@media (max-width: 860px) {
+  .ppl-console { grid-template-columns: 1fr; gap: 18px; }
+  .ppl-controls { grid-template-columns: 1fr; gap: 10px; }
+  .ppl-throw { justify-content: center; }
+  .ph-intro { grid-template-columns: 1fr; gap: 22px; }
+  .ph-head, .ph-grid { width: 100%; }
+  .ic-target-btn { width: 96px; }
+  .ic-orb { width: 170px; height: 170px; }
+  .rr-pick { width: 46px; height: 46px; }
+}
+
 /* ---------- the arcade on small screens ---------- */
 @media (max-width: 860px) {
   .arcade-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 0 10px; }
