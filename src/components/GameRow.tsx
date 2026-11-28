@@ -5,7 +5,7 @@ import { useReveal } from "../hooks/useReveal";
 import { numberOf, vars } from "../util";
 import Art from "./Art";
 
-/** One entry in the index. Available games link to their page; the rest are listed but inert. */
+/** One entry in the list. Playable games link to their page; unfinished ones are listed but inert. */
 export default function GameRow({ game, order, onHover }: { game: Game; order: number; onHover: (h: Hovered) => void }) {
   const playable = Boolean(game.component);
   const ref = useReveal<HTMLLIElement>();
@@ -19,12 +19,12 @@ export default function GameRow({ game, order, onHover }: { game: Game; order: n
       <span className="row-tag mono">{(game.tags ?? []).join(", ")}</span>
       <span className="row-status mono">
         <i className={`dot ${playable ? "is-on" : ""}`} aria-hidden />
-        {playable ? "Available" : "In development"}
+        {playable ? "Playable" : "Not done yet"}
       </span>
       {playable ? (
         <span className="row-go" aria-hidden>Play <span className="arrow">→</span></span>
       ) : (
-        <span className="row-go is-soon" aria-hidden>Soon</span>
+        <span className="row-go is-soon" aria-hidden>Not yet</span>
       )}
       <span className="row-thumb" aria-hidden><Art name={game.art} /></span>
     </>

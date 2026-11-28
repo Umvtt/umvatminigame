@@ -1,6 +1,6 @@
 // Change the site name / copy here and it updates everywhere.
 export const SITE = {
   name: "Doodad",
-  tagline: "An index of small browser games",
-  description: "Small, curious experiments you can play in a minute or two. Free, nothing to install, no account required.",
+  description:
+    "Hold a button for as long as you can, throw moons at a planet, or grow a plant by not touching anything. Most of these take about a minute.",
 };
