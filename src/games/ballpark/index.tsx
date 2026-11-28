@@ -4,6 +4,7 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { prefersReducedMotion } from "../../hooks/useReducedMotion";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { tx } from "../../lib/i18n";
 
 const ROUNDS = 8;
 const FLASH_MS = 1200;
@@ -48,12 +49,13 @@ const pct = (r: number) => `${Math.round(Math.abs(r) * 100)}%`;
 /** How close a guess was, in words (never just a colour). */
 function verdict(r: number) {
   const a = Math.abs(r);
-  if (a < 0.05) return { word: "Spot on", tone: "great" };
-  if (a < 0.15) return { word: "Very close", tone: "good" };
-  if (a < 0.35) return { word: "In the ballpark", tone: "ok" };
-  return { word: "Way off", tone: "off" };
+  if (a < 0.05) return { word: tx("Spot on", "Tam isabet"), tone: "great" };
+  if (a < 0.15) return { word: tx("Very close", "Çok yakın"), tone: "good" };
+  if (a < 0.35) return { word: tx("In the ballpark", "Aşağı yukarı"), tone: "ok" };
+  return { word: tx("Way off", "Çok uzak"), tone: "off" };
 }
-const direction = (r: number) => (Math.abs(r) < 0.005 ? "exactly right" : r < 0 ? "too low" : "too high");
+const direction = (r: number) => (Math.abs(r) < 0.005 ? "exact" : r < 0 ? "low" : "high");
+const directionText = (r: number) => ({ exact: tx("exactly right", "tam doğru"), low: tx("too low", "düşük"), high: tx("too high", "yüksek") })[direction(r)];
 
 function summary(rounds: Round[]) {
   const logs = rounds.map((r) => Math.log((r.guess ?? 1) / r.n));
@@ -68,7 +70,11 @@ function summary(rounds: Round[]) {
 }
 
 const describe = (b: number) =>
-  Math.abs(b) < 0.06 ? "almost exactly right" : b < 0 ? `about ${Math.round(-b * 100)}% too low` : `about ${Math.round(b * 100)}% too high`;
+  Math.abs(b) < 0.06
+    ? tx("almost exactly right", "neredeyse tam doğru")
+    : b < 0
+      ? tx(`about ${Math.round(-b * 100)}% too low`, `yaklaşık %${Math.round(-b * 100)} düşük`)
+      : tx(`about ${Math.round(b * 100)}% too high`, `yaklaşık %${Math.round(b * 100)} yüksek`);
 
 /** Counts up to n quickly (instantly with reduced motion). */
 function useCountUp(n: number, run: boolean) {
@@ -96,7 +102,7 @@ function Chart({ rounds }: { rounds: Round[] }) {
   const ticks = [5, 10, 25, 50, 100, 250, 500];
   return (
     <figure className="bp-figure">
-      <svg className="bp-chart" viewBox="0 0 580 336" role="img" aria-label="Chart of your guesses against the real counts. Points above the dashed line were guesses that were too high, points below were too low.">
+      <svg className="bp-chart" viewBox="0 0 580 336" role="img" aria-label={tx("Chart of your guesses against the real counts. Points above the dashed line were guesses that were too high, points below were too low.", "Tahminlerinin gerçek sayılarla karşılaştırması. Kesikli çizginin üstündeki noktalar fazla, altındakiler az tahminler.")}>
         <path className="zone-high" d={`M${sx(4)} ${sy(4)} L${sx(700)} ${sy(700)} L${sx(4)} ${sy(700)} Z`} />
         {ticks.map((t) => (
           <g key={t}>
@@ -107,19 +113,19 @@ function Chart({ rounds }: { rounds: Round[] }) {
           </g>
         ))}
         <line className="ideal" x1={sx(4)} y1={sy(4)} x2={sx(700)} y2={sy(700)} />
-        <text className="zone-label" x={sx(6)} y={sy(260)}>guessed too high</text>
-        <text className="zone-label" x={sx(120)} y={sy(9)}>guessed too low</text>
+        <text className="zone-label" x={sx(6)} y={sy(260)}>{tx("guessed too high", "fazla tahmin")}</text>
+        <text className="zone-label" x={sx(120)} y={sy(9)}>{tx("guessed too low", "az tahmin")}</text>
         {rounds.map((r, i) => (
           <g key={i} className="bp-point" style={{ animationDelay: `${0.15 + i * 0.07}s` }}>
             <line className="miss" x1={sx(r.n)} y1={sy(r.n)} x2={sx(r.n)} y2={sy(r.guess ?? r.n)} />
             <circle className="pt" cx={sx(r.n)} cy={sy(r.guess ?? r.n)} r="5" />
           </g>
         ))}
-        <text className="axis" x={302} y={334} textAnchor="middle">real number of dots</text>
-        <text className="axis" x={8} y={16}>your guess</text>
+        <text className="axis" x={302} y={334} textAnchor="middle">{tx("real number of dots", "gerçek nokta sayısı")}</text>
+        <text className="axis" x={8} y={16}>{tx("your guess", "tahminin")}</text>
       </svg>
       <figcaption className="mono">
-        Each point is one round. On the dashed line means you were exactly right; the further a point sits from it, the bigger the miss.
+        {tx("Each point is one round. On the dashed line means you were exactly right; the further a point sits from it, the bigger the miss.", "Her nokta bir tur. Kesikli çizginin üstündeysen tam bildin; çizgiden ne kadar uzaksa o kadar ıskaladın.")}
       </figcaption>
     </figure>
   );
@@ -203,35 +209,35 @@ export default function Ballpark() {
           ))}
         </div>
         <div>
-          <p className="lede">Dots flash up for just over a second. Don't try to count them. Just say how many you think you saw.</p>
-          <p className="mono bp-sub">{ROUNDS} rounds · about two minutes{best !== null ? ` · your best: typically within ${Math.round(best * 100)}%` : ""}</p>
-          <button type="button" className="button button-lg" onClick={begin}>Start <span className="arrow" aria-hidden>→</span></button>
+          <p className="lede">{tx("Dots flash up for just over a second. Don't try to count them. Just say how many you think you saw.", "Noktalar bir saniyeden biraz uzun görünüp kayboluyor. Saymaya çalışma. Kaç tane gördüğünü düşünüyorsan onu söyle.")}</p>
+          <p className="mono bp-sub">{tx(`${ROUNDS} rounds · about two minutes`, `${ROUNDS} tur · yaklaşık iki dakika`)}{best !== null ? tx(` · your best: typically within ${Math.round(best * 100)}%`, ` · en iyin: genelde %${Math.round(best * 100)} içinde`) : ""}</p>
+          <button type="button" className="button button-lg" onClick={begin}>{tx("Start", "Başla")} <span className="arrow" aria-hidden>→</span></button>
         </div>
       </div>
     );
   }
 
   if (phase === "done" && result) {
-    const share = `Doodad · Ballpark: I guess ${describe(result.bias)} and typically miss by ${Math.round(result.err * 100)}%.`;
+    const share = tx(`Doodad · Ballpark: I guess ${describe(result.bias)} and typically miss by ${Math.round(result.err * 100)}%.`, `Doodad · Göz Kararı: Tahminlerim ${describe(result.bias)}, genelde %${Math.round(result.err * 100)} ıskalıyorum.`);
     return (
       <Result
         slug="ballpark"
-        eyebrow={newBest ? "Your ballpark · new best" : "Your ballpark"}
-        title={<>You guess <em>{describe(result.bias)}</em>.</>}
-        stat={{ value: `±${Math.round(result.err * 100)}%`, label: "typical miss" }}
+        eyebrow={newBest ? tx("Your ballpark · new best", "Göz kararın · yeni rekor") : tx("Your ballpark", "Göz kararın")}
+        title={tx(<>You guess <em>{describe(result.bias)}</em>.</>, <>Tahminlerin <em>{describe(result.bias)}</em>.</>)}
+        stat={{ value: `±${Math.round(result.err * 100)}%`, label: tx("typical miss", "ortalama sapma") }}
         onReplay={begin}
         share={share}
       >
         <p className="lede">
           {result.small !== null && result.large !== null && (
-            <>With small groups (under 50) you were {describe(result.small)}; with big ones, {describe(result.large)}. </>
+            tx(<>With small groups (under 50) you were {describe(result.small)}; with big ones, {describe(result.large)}. </>, <>Küçük gruplarda (50'nin altı) {describe(result.small)}; büyüklerde {describe(result.large)}. </>)
           )}
-          {result.large !== null && result.large < -0.12 ? "Most people undercount big crowds, so you're in good company." : "Most people are better with small groups than big ones."}
+          {result.large !== null && result.large < -0.12 ? tx("Most people undercount big crowds, so you're in good company.", "Çoğu insan kalabalıkları az sayar, yalnız değilsin.") : tx("Most people are better with small groups than big ones.", "Çoğu insan küçük gruplarda büyüklerden daha iyidir.")}
         </p>
         <Chart rounds={rounds} />
         <table className="bp-table mono">
           <thead>
-            <tr><th scope="col">Round</th><th scope="col">Dots</th><th scope="col">You said</th><th scope="col">Off by</th></tr>
+            <tr><th scope="col">{tx("Round", "Tur")}</th><th scope="col">{tx("Dots", "Nokta")}</th><th scope="col">{tx("You said", "Tahmin")}</th><th scope="col">{tx("Off by", "Sapma")}</th></tr>
           </thead>
           <tbody>
             {rounds.map((x, k) => {
@@ -241,7 +247,7 @@ export default function Ballpark() {
                   <td>{k + 1}</td>
                   <td>{x.n}</td>
                   <td>{x.guess}</td>
-                  <td className={`tone-${v.tone}`}>{pct(ratio(x))} {direction(ratio(x)) === "too low" ? "↓ low" : direction(ratio(x)) === "too high" ? "↑ high" : "exact"}</td>
+                  <td className={`tone-${v.tone}`}>{pct(ratio(x))} {direction(ratio(x)) === "low" ? tx("↓ low", "↓ az") : direction(ratio(x)) === "high" ? tx("↑ high", "↑ fazla") : tx("exact", "tam")}</td>
                 </tr>
               );
             })}
@@ -258,12 +264,12 @@ export default function Ballpark() {
   return (
     <div className="bp">
       <div className="bp-head">
-        <ol className="bp-pips" aria-label={`Round ${i + 1} of ${ROUNDS}`}>
+        <ol className="bp-pips" aria-label={tx(`Round ${i + 1} of ${ROUNDS}`, `Tur ${i + 1} / ${ROUNDS}`)}>
           {Array.from({ length: ROUNDS }, (_, k) => (
             <li key={k} className={k < i ? "is-done" : k === i ? "is-now" : ""} />
           ))}
         </ol>
-        <span className="mono">Round {i + 1} of {ROUNDS}</span>
+        <span className="mono">{tx(`Round ${i + 1} of ${ROUNDS}`, `Tur ${i + 1} / ${ROUNDS}`)}</span>
       </div>
 
       <div className={`bp-field is-${phase}`}>
@@ -273,31 +279,31 @@ export default function Ballpark() {
         </svg>
         {phase === "lead" && (
           <div key={`lead-${i}`} className="bp-lead">
-            <span className="mono">Round {i + 1}</span>
-            <strong>Look</strong>
+            <span className="mono">{tx(`Round ${i + 1}`, `Tur ${i + 1}`)}</span>
+            <strong>{tx("Look", "Bak")}</strong>
           </div>
         )}
         {phase === "show" && <div key={`t-${i}`} className="bp-timer" aria-hidden />}
-        {phase === "guess" && <p className="bp-gone mono">Gone. How many were there?</p>}
+        {phase === "guess" && <p className="bp-gone mono">{tx("Gone. How many were there?", "Gitti. Kaç taneydi?")}</p>}
         {phase === "reveal" && (
           <div className="bp-reveal" role="status">
-            <span className="mono bp-reveal-label">There were</span>
+            <span className="mono bp-reveal-label">{tx("There were", "Gerçek sayı")}</span>
             <strong className="mono">{counted}</strong>
             <span className={`bp-verdict tone-${v.tone}`}>{v.word}</span>
           </div>
         )}
-        <span className="visually-hidden" role="status">{phase === "show" ? "Dots are showing" : phase === "guess" ? "Dots hidden. Enter your guess." : ""}</span>
+        <span className="visually-hidden" role="status">{phase === "show" ? tx("Dots are showing", "Noktalar görünüyor") : phase === "guess" ? tx("Dots hidden. Enter your guess.", "Noktalar gizlendi. Tahminini yaz.") : ""}</span>
       </div>
 
       {phase === "guess" && (
         <form className="bp-form" onSubmit={submit}>
-          <label className="bp-label mono" htmlFor="bp-guess">How many dots?</label>
+          <label className="bp-label mono" htmlFor="bp-guess">{tx("How many dots?", "Kaç nokta?")}</label>
           <div className="bp-input-row">
             <input
               id="bp-guess" ref={input} className="bp-input mono" type="number" inputMode="numeric" min={1} max={100000}
               placeholder="0" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off"
             />
-            <button type="submit" className="button button-lg" disabled={!value || Number(value) < 1}>Guess <span className="arrow" aria-hidden>→</span></button>
+            <button type="submit" className="button button-lg" disabled={!value || Number(value) < 1}>{tx("Guess", "Tahmin et")} <span className="arrow" aria-hidden>→</span></button>
           </div>
         </form>
       )}
@@ -305,15 +311,20 @@ export default function Ballpark() {
       {phase === "reveal" && r.guess !== undefined && (
         <div className="bp-compare">
           <div className="bp-bars" aria-hidden>
-            <div className="bp-bar"><span className="mono">You</span><i style={{ transform: `scaleX(${r.guess / max})` }} className="is-you" /><b className="mono">{r.guess}</b></div>
-            <div className="bp-bar"><span className="mono">Real</span><i style={{ transform: `scaleX(${r.n / max})` }} /><b className="mono">{r.n}</b></div>
+            <div className="bp-bar"><span className="mono">{tx("You", "Sen")}</span><i style={{ transform: `scaleX(${r.guess / max})` }} className="is-you" /><b className="mono">{r.guess}</b></div>
+            <div className="bp-bar"><span className="mono">{tx("Real", "Gerçek")}</span><i style={{ transform: `scaleX(${r.n / max})` }} /><b className="mono">{r.n}</b></div>
           </div>
           <p className="bp-diff">
-            You said <strong>{r.guess}</strong>.{" "}
-            {Math.abs(rr) < 0.005 ? "Exactly right." : <>That's {Math.abs(r.guess - r.n)} {r.guess < r.n ? "too few" : "too many"}, <strong>{pct(rr)} {direction(rr)}</strong>.</>}
+            {tx("You said", "Tahminin")} <strong>{r.guess}</strong>.{" "}
+            {Math.abs(rr) < 0.005
+              ? tx("Exactly right.", "Tam doğru.")
+              : tx(
+                <>That's {Math.abs(r.guess - r.n)} {r.guess < r.n ? "too few" : "too many"}, <strong>{pct(rr)} {directionText(rr)}</strong>.</>,
+                <>{Math.abs(r.guess - r.n)} tane {r.guess < r.n ? "eksik" : "fazla"}, <strong>%{Math.round(Math.abs(rr) * 100)} {directionText(rr)}</strong>.</>,
+              )}
           </p>
           <button ref={nextBtn} type="button" className="button button-lg" onClick={next}>
-            {i + 1 >= ROUNDS ? "See your results" : "Next round"} <span className="arrow" aria-hidden>→</span>
+            {i + 1 >= ROUNDS ? tx("See your results", "Sonuçları gör") : tx("Next round", "Sonraki tur")} <span className="arrow" aria-hidden>→</span>
           </button>
         </div>
       )}

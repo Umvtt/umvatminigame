@@ -8,6 +8,8 @@ import Art from "./Art";
 import Mark from "./Mark";
 import SoundToggle from "./SoundToggle";
 import SurpriseButton from "./SurpriseButton";
+import { tx } from "../lib/i18n";
+import LangToggle from "./LangToggle";
 
 const vtName = (slug: string) => ({ viewTransitionName: `title-${slug}` });
 
@@ -48,7 +50,7 @@ export default function GameFrame({ game, children }: { game: Game; children?: R
   return (
     <div className={`arcade accent-${game.accent}`}>
       <header className="arcade-bar">
-        <Link to="/" viewTransition className="arcade-back" aria-label="Back to all games">
+        <Link to="/" viewTransition className="arcade-back" aria-label={tx("Back to all games", "Tüm oyunlara dön")}>
           <span className="arrow back-arrow" aria-hidden>←</span>
           <Mark size={18} />
           <span className="hide-sm">Doodad</span>
@@ -58,10 +60,11 @@ export default function GameFrame({ game, children }: { game: Game; children?: R
           <span className="arcade-title" style={intro ? undefined : vtName(game.slug)}>{game.title}</span>
         </div>
         <div className="arcade-tools">
-          {record && <span className="arcade-record mono hide-sm" title="Your record">{record}</span>}
+          {record && <span className="arcade-record mono hide-sm" title={tx("Your record", "Rekorun")}>{record}</span>}
           {playable && (
-            <button type="button" className="icon-btn" onClick={() => setIntro(true)} aria-label="How to play" title="How to play">?</button>
+            <button type="button" className="icon-btn" onClick={() => setIntro(true)} aria-label={tx("How to play", "Nasıl oynanır")} title={tx("How to play", "Nasıl oynanır")}>?</button>
           )}
+          <LangToggle compact />
           <SoundToggle compact />
         </div>
       </header>
@@ -88,20 +91,20 @@ export default function GameFrame({ game, children }: { game: Game; children?: R
                   <>
                     <div className="actions">
                       <button type="button" className="button button-lg title-start" onClick={start} autoFocus>
-                        {played[game.slug] ? "Play" : "Start"} <span className="arrow" aria-hidden>→</span>
+                        {played[game.slug] ? tx("Play", "Oyna") : tx("Start", "Başla")} <span className="arrow" aria-hidden>→</span>
                       </button>
-                      <Link to="/" viewTransition className="button button-ghost button-lg">All games</Link>
+                      <Link to="/" viewTransition className="button button-ghost button-lg">{tx("All games", "Tüm oyunlar")}</Link>
                     </div>
                     <p className="title-card-record mono">
-                      {record ? <>Your record <strong>{record}</strong></> : played[game.slug] ? "Played before" : "First time. Good luck."}
+                      {record ? <>{tx("Your record", "Rekorun")} <strong>{record}</strong></> : played[game.slug] ? tx("Played before", "Daha önce oynadın") : tx("First time. Good luck.", "İlk kez. Bol şans.")}
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="title-card-soon mono">Not done yet. It'll show up with the others when it's playable.</p>
+                    <p className="title-card-soon mono">{tx("Not done yet. It'll show up with the others when it's playable.", "Henüz hazır değil. Oynanabilir olunca diğerlerinin yanına gelecek.")}</p>
                     <div className="actions">
                       <SurpriseButton className="button button-lg" />
-                      <Link to="/" viewTransition className="button button-ghost button-lg">All games</Link>
+                      <Link to="/" viewTransition className="button button-ghost button-lg">{tx("All games", "Tüm oyunlar")}</Link>
                     </div>
                   </>
                 )}

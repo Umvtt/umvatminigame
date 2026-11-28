@@ -5,9 +5,10 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { formatSeconds } from "../../lib/format";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { tx } from "../../lib/i18n";
 
 /** What the page says while you hold, by second. Later lines replace earlier ones. */
-const LINES: [number, string][] = [
+const LINES = (): [number, string][] => tx<[number, string][]>([
   [0, "Good. Now keep holding."],
   [3, "Nice. You can stop now."],
   [6, "Seriously. Nothing else happens."],
@@ -33,20 +34,56 @@ const LINES: [number, string][] = [
   [330, "…except this sentence."],
   [360, "And this one. Sorry."],
   [420, "Seven minutes. Go stretch. After you let go."],
-];
+], [
+  [0, "Güzel. Şimdi basılı tut."],
+  [3, "Tamam. Artık bırakabilirsin."],
+  [6, "Cidden. Başka bir şey olmayacak."],
+  [10, "Parmağın yorulmuştur."],
+  [15, "Başka bir şey yapmak istemez miydin?"],
+  [21, "Bırakırsan sana bir sır söyleyeceğim."],
+  [27, "Peki, sır şu: sır falan yok."],
+  [33, "Ya tuş tutulmak istemiyorsa?"],
+  [40, "Düşün: bırakmak da bir tür güçtür."],
+  [48, "Çoğu kişi burada bırakıyor."],
+  [56, "Kaçmaya çalışıyor. Baksana."],
+  [66, "Şimdi bırak, bir (1) hayali yıldız kazan. ★"],
+  [78, "Peki. Hayali yıldızın sende kalsın."],
+  [88, "Ondan geriye sayacağım."],
+  ...Array.from({ length: 11 }, (_, i) => [90 + i, i < 10 ? `${10 - i}…` : "…sıfır. Aa. Hâlâ buradasın."] as [number, string]),
+  [106, "Tamam. Saygı duydum."],
+  [125, "İki dakika. Hiçbir şey istemek için uzun bir süre."],
+  [150, "Bir yere yetişmen gerekmiyor mu?"],
+  [180, "Üç dakika. Çoğu şarkıdan uzun."],
+  [215, "Hâlâ orada mısın? Onaylamak için basılı tut. (Tutuyorsun.)"],
+  [250, "Artık tuş seni tutuyor."],
+  [300, "Beş dakika. Kazandın. Daha fazlası yok. Gerçekten."],
+  [330, "…bu cümle hariç."],
+  [360, "Bir de bu. Kusura bakma."],
+  [420, "Yedi dakika. Git biraz gerin. Bıraktıktan sonra."],
+]);
 
 /** Interruptions that slide in at certain times. None of them are real. */
-const TOASTS: { at: number; until: number; app: string; title: string; body: string }[] = [
+type Toast = { at: number; until: number; app: string; title: string; body: string };
+const TOASTS = (): Toast[] => tx<Toast[]>([
   { at: 16, until: 22, app: "Messages", title: "1 new message", body: "“hey are you free right now?”" },
   { at: 42, until: 48, app: "Battery", title: "Battery low", body: "2% remaining. Probably." },
   { at: 70, until: 76, app: "System", title: "Update available", body: "Release the button to install." },
   { at: 140, until: 147, app: "Reminders", title: "Drink some water", body: "Requires both hands." },
   { at: 200, until: 207, app: "Doorbell", title: "Someone is at the door", body: "Or not. Hard to say without letting go." },
-];
+], [
+  { at: 16, until: 22, app: "Mesajlar", title: "1 yeni mesaj", body: "“müsait misin şu an?”" },
+  { at: 42, until: 48, app: "Pil", title: "Pil zayıf", body: "%2 kaldı. Galiba." },
+  { at: 70, until: 76, app: "Sistem", title: "Güncelleme var", body: "Yüklemek için tuşu bırak." },
+  { at: 140, until: 147, app: "Anımsatıcılar", title: "Su iç", body: "İki el gerekir." },
+  { at: 200, until: 207, app: "Kapı zili", title: "Kapıda biri var", body: "Ya da yok. Bırakmadan bilemezsin." },
+]);
 
-const MILESTONES: [number, string][] = [[10, "10 seconds"], [30, "30 seconds"], [60, "One minute"], [120, "Two minutes"], [300, "Five minutes"]];
+const MILESTONES = (): [number, string][] => tx<[number, string][]>(
+  [[10, "10 seconds"], [30, "30 seconds"], [60, "One minute"], [120, "Two minutes"], [300, "Five minutes"]],
+  [[10, "10 saniye"], [30, "30 saniye"], [60, "Bir dakika"], [120, "İki dakika"], [300, "Beş dakika"]],
+);
 
-const RANKS: [number, string][] = [
+const RANKS = (): [number, string][] => tx<[number, string][]>([
   [0, "Gave in immediately"],
   [5, "Easily tempted"],
   [15, "Moderately stubborn"],
@@ -54,10 +91,18 @@ const RANKS: [number, string][] = [
   [60, "Unbudgeable"],
   [120, "Geological"],
   [300, "A legend, frankly"],
-];
+], [
+  [0, "Hemen pes etti"],
+  [5, "Kolay kandırılır"],
+  [15, "Biraz inatçı"],
+  [30, "Epey inatçı"],
+  [60, "Yerinden oynamaz"],
+  [120, "Jeolojik"],
+  [300, "Açıkçası bir efsane"],
+]);
 
-const rankOf = (s: number) => [...RANKS].reverse().find(([t]) => s >= t)![1];
-const lineAt = (s: number) => [...LINES].reverse().find(([t]) => s >= t)![1];
+const rankOf = (s: number) => [...RANKS()].reverse().find(([t]) => s >= t)![1];
+const lineAt = (s: number) => [...LINES()].reverse().find(([t]) => s >= t)![1];
 
 export default function DontLetGo() {
   const [best, setBest] = useLocalStorage("dont-let-go:best", 0);
@@ -82,14 +127,14 @@ export default function DontLetGo() {
   const tick = useCallback(() => {
     const s = (performance.now() - startAt.current) / 1000;
     setElapsed(s);
-    for (const [t, label] of MILESTONES) {
+    for (const [t, label] of MILESTONES()) {
       if (s >= t && !passed.current.has(label)) {
         passed.current.add(label);
         announce(label);
         play("milestone");
       }
     }
-    for (const t of TOASTS) {
+    for (const t of TOASTS()) {
       if (s >= t.at && !passed.current.has(t.title)) {
         passed.current.add(t.title);
         play("blip");
@@ -120,7 +165,7 @@ export default function DontLetGo() {
     if (s < 1) {
       // a tap isn't a hold: go back quietly
       setPhase("idle");
-      announce("That was a tap. Hold it down.");
+      announce(tx("That was a tap. Hold it down.", "Bu bir dokunuştu. Basılı tut."));
       return;
     }
     setPhase("done");
@@ -133,7 +178,7 @@ export default function DontLetGo() {
   useEffect(() => {
     if (phase === "holding" && prevBest > 1 && elapsed > prevBest && !passed.current.has("best")) {
       passed.current.add("best");
-      announce("New personal best");
+      announce(tx("New personal best", "Yeni kişisel rekor"));
       play("success");
     }
   }, [elapsed, phase, prevBest, announce]);
@@ -163,25 +208,25 @@ export default function DontLetGo() {
     return (
       <Result
         slug="dont-let-go"
-        eyebrow={isBest ? "You let go · new personal best" : "You let go"}
+        eyebrow={isBest ? tx("You let go · new personal best", "Bıraktın · yeni kişisel rekor") : tx("You let go", "Bıraktın")}
         title={rankOf(elapsed)}
-        stat={{ value: formatSeconds(elapsed), label: "held" }}
+        stat={{ value: formatSeconds(elapsed), label: tx("held", "dayandın") }}
         onReplay={again}
-        replayLabel="Hold again"
-        share={`Doodad · Don't Let Go: I held on for ${formatSeconds(elapsed)}. Rank: ${rankOf(elapsed)}.`}
+        replayLabel={tx("Hold again", "Yine tut")}
+        share={tx(`Doodad · Don't Let Go: I held on for ${formatSeconds(elapsed)}. Rank: ${rankOf(elapsed)}.`, `Doodad · Bırakma: ${formatSeconds(elapsed)} dayandım. Unvan: ${rankOf(elapsed)}.`)}
       >
         <p className="lede">
           {isBest
-            ? prevBest > 1 ? `That beats your old best of ${formatSeconds(prevBest)}.` : "Your first record. Now beat it."
-            : `Your best is still ${formatSeconds(best)}. ${best - elapsed < 10 ? "So close." : ""}`}
-          {" "}The page's last words to you were: “{lineAt(elapsed)}”
+            ? prevBest > 1 ? tx(`That beats your old best of ${formatSeconds(prevBest)}.`, `Eski rekorun ${formatSeconds(prevBest)} idi, onu geçtin.`) : tx("Your first record. Now beat it.", "İlk rekorun. Şimdi onu geç.")
+            : tx(`Your best is still ${formatSeconds(best)}. ${best - elapsed < 10 ? "So close." : ""}`, `Rekorun hâlâ ${formatSeconds(best)}. ${best - elapsed < 10 ? "Çok yaklaştın." : ""}`)}
+          {" "}{tx("The page's last words to you were:", "Sayfanın sana son sözü:")} “{lineAt(elapsed)}”
         </p>
       </Result>
     );
   }
 
   const isHolding = phase === "holding";
-  const toast = isHolding ? TOASTS.find((t) => elapsed >= t.at && elapsed < t.until) : undefined;
+  const toast = isHolding ? TOASTS().find((t) => elapsed >= t.at && elapsed < t.until) : undefined;
   // after ~55s the button starts trying to wander off (you keep holding it anyway)
   const restless = isHolding && !reduced && elapsed > 55 ? Math.min(1, (elapsed - 55) / 20) : 0;
   const drift = restless
@@ -195,7 +240,7 @@ export default function DontLetGo() {
       <div className="dlg-readout">
         <div className={`dlg-time mono ${isHolding ? "is-live" : ""}`}>{formatSeconds(elapsed)}</div>
         <p key={isHolding ? lineAt(elapsed) : "idle"} className="dlg-line" aria-live="polite">
-          {isHolding ? lineAt(elapsed) : "Press and hold. Mouse, finger, or the space bar."}
+          {isHolding ? lineAt(elapsed) : tx("Press and hold. Mouse, finger, or the space bar.", "Bas ve basılı tut. Fare, parmak ya da boşluk tuşu.")}
         </p>
       </div>
 
@@ -221,14 +266,14 @@ export default function DontLetGo() {
           onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); stop(); } }}
           onContextMenu={(e) => e.preventDefault()}
           aria-pressed={isHolding}
-          aria-label={isHolding ? "Holding. Release to stop." : "Hold"}
+          aria-label={isHolding ? tx("Holding. Release to stop.", "Basılı. Durdurmak için bırak.") : tx("Hold", "Tut")}
         >
-          <span className="dlg-button-label">{isHolding ? (minute > 0 ? `Minute ${minute + 1}` : "Holding") : "Hold"}</span>
+          <span className="dlg-button-label">{isHolding ? (minute > 0 ? tx(`Minute ${minute + 1}`, `${minute + 1}. dakika`) : tx("Holding", "Tutuyorsun")) : tx("Hold", "Tut")}</span>
         </button>
       </div>
 
       <div className="dlg-foot mono">
-        <span>{isHolding ? "Don't let go." : best > 0 ? "Your best" : "No record yet"}</span>
+        <span>{isHolding ? tx("Don't let go.", "Bırakma.") : best > 0 ? tx("Your best", "Rekorun") : tx("No record yet", "Henüz rekor yok")}</span>
         <span>{best > 0 ? formatSeconds(isHolding ? Math.max(best, elapsed) : best) : "—"}</span>
       </div>
 
@@ -238,7 +283,7 @@ export default function DontLetGo() {
 
       {toast && (
         <div key={toast.title} className="dlg-toast" role="status">
-          <span className="dlg-toast-app mono"><i aria-hidden />{toast.app}<span>now</span></span>
+          <span className="dlg-toast-app mono"><i aria-hidden />{toast.app}<span>{tx("now", "şimdi")}</span></span>
           <strong>{toast.title}</strong>
           <span className="dlg-toast-body">{toast.body}</span>
         </div>

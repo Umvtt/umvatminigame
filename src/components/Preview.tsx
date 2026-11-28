@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { Game } from "../games/types";
 import { numberOf } from "../util";
 import Art from "./Art";
+import { tx } from "../lib/i18n";
 
 export type Hovered = { game: Game; row: HTMLElement } | null;
 
@@ -103,7 +104,7 @@ export default function Preview({ hovered }: { hovered: Hovered }) {
           <div className="preview-art"><Art name={shown.art} /></div>
           <div className="preview-cap mono">
             <span>No. {numberOf(shown)}</span>
-            <span>{shown.component ? "Playable" : "Not done yet"}</span>
+            <span>{shown.component ? tx("Playable", "Oynanabilir") : tx("Coming soon", "Yakında")}</span>
           </div>
         </div>
       )}

@@ -3,6 +3,7 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { prefersReducedMotion } from "../../hooks/useReducedMotion";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { tx } from "../../lib/i18n";
 
 export const BEST_KEY = "paper-plane-lab:best";
 type Settings = { wing: number; nose: number; angle: number };
@@ -60,14 +61,20 @@ function makeFlight(s: Settings, power: number) {
   return { st, step, result };
 }
 
-const VERDICT: Record<Outcome, { title: string; tip: string }> = {
+type Verdict = Record<Outcome, { title: string; tip: string }>;
+const VERDICT = (): Verdict => tx<Verdict>({
   glided: { title: "A clean glide.", tip: "Small changes to the nose weight make a big difference." },
   stalled: { title: "It stalled.", tip: "It pitched up, lost speed and dropped. Try a slightly heavier nose." },
   nosedived: { title: "Nosedive.", tip: "Too much weight up front. Lighten the nose or add some wing." },
   looped: { title: "It looped!", tip: "Fun, but not far. A heavier nose will keep it straight." },
-};
+}, {
+  glided: { title: "Tertemiz bir süzülüş.", tip: "Burun ağırlığındaki küçük değişiklikler büyük fark yaratır." },
+  stalled: { title: "Tutunamadı.", tip: "Burnu kalktı, hız kaybetti ve düştü. Burnu biraz daha ağır yap." },
+  nosedived: { title: "Burun üstü çakıldı.", tip: "Önde fazla ağırlık var. Burnu hafiflet ya da kanadı büyüt." },
+  looped: { title: "Takla attı!", tip: "Eğlenceli ama uzağa gitmedi. Daha ağır bir burun onu düz tutar." },
+});
 
-const label = (v: number, lo: string, hi: string) => (v < 0.34 ? lo : v > 0.66 ? hi : "Medium");
+const label = (v: number, lo: string, hi: string) => (v < 0.34 ? lo : v > 0.66 ? hi : tx("Medium", "Orta"));
 
 export default function PaperPlaneLab() {
   const [settings, setSettings] = useLocalStorage<Settings>("paper-plane-lab:settings", { wing: 0.5, nose: 0.5, angle: 15 });
@@ -150,7 +157,7 @@ export default function PaperPlaneLab() {
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = accent;
-      ctx.fillText(`best ${bestRef.current.toFixed(1)} m`, x, 30);
+      ctx.fillText(`${tx("best", "rekor")} ${bestRef.current.toFixed(1)} m`, x, 30);
     }
     // launch stand
     ctx.strokeStyle = muted;
@@ -284,21 +291,21 @@ export default function PaperPlaneLab() {
 
   return (
     <div className="ppl">
-      <canvas ref={canvas} className="ppl-canvas" role="img" aria-label={flight ? `The plane landed ${flight.dist.toFixed(1)} metres away.` : "A paper plane on a launch stand, ready to throw."} />
+      <canvas ref={canvas} className="ppl-canvas" role="img" aria-label={flight ? tx(`The plane landed ${flight.dist.toFixed(1)} metres away.`, `Uçak ${flight.dist.toFixed(1)} metre öteye indi.`) : tx("A paper plane on a launch stand, ready to throw.", "Fırlatma rampasında atılmaya hazır bir kâğıt uçak.")} />
 
       <div className="ppl-console">
         <fieldset className="ppl-controls" disabled={busy}>
-          <legend className="visually-hidden">Plane settings</legend>
+          <legend className="visually-hidden">{tx("Plane settings", "Uçak ayarları")}</legend>
           <label className="ppl-slider">
-            <span className="mono">Wing size <b>{label(settings.wing, "Small", "Large")}</b></span>
+            <span className="mono">{tx("Wing size", "Kanat boyu")} <b>{label(settings.wing, tx("Small", "Küçük"), tx("Large", "Büyük"))}</b></span>
             <input type="range" min={0} max={1} step={0.05} value={settings.wing} onChange={set("wing")} />
           </label>
           <label className="ppl-slider">
-            <span className="mono">Nose weight <b>{label(settings.nose, "Light", "Heavy")}</b></span>
+            <span className="mono">{tx("Nose weight", "Burun ağırlığı")} <b>{label(settings.nose, tx("Light", "Hafif"), tx("Heavy", "Ağır"))}</b></span>
             <input type="range" min={0} max={1} step={0.05} value={settings.nose} onChange={set("nose")} />
           </label>
           <label className="ppl-slider">
-            <span className="mono">Throw angle <b>{settings.angle}°</b></span>
+            <span className="mono">{tx("Throw angle", "Atış açısı")} <b>{settings.angle}°</b></span>
             <input type="range" min={0} max={45} step={1} value={settings.angle} onChange={set("angle")} />
           </label>
         </fieldset>
@@ -316,9 +323,9 @@ export default function PaperPlaneLab() {
             onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); release(); } }}
             onContextMenu={(e) => e.preventDefault()}
           >
-            {phase === "charging" ? `Power ${Math.round(power * 100)}%` : phase === "flying" ? "Flying…" : "Hold to throw"}
+            {phase === "charging" ? tx(`Power ${Math.round(power * 100)}%`, `Güç %${Math.round(power * 100)}`) : phase === "flying" ? tx("Flying…", "Uçuyor…") : tx("Hold to throw", "Atmak için basılı tut")}
           </button>
-          <p className="mono ppl-hint">Hold, watch the meter, let go at the top.</p>
+          <p className="mono ppl-hint">{tx("Hold, watch the meter, let go at the top.", "Basılı tut, göstergeyi izle, en tepede bırak.")}</p>
         </div>
       </div>
 
@@ -326,11 +333,11 @@ export default function PaperPlaneLab() {
         {flight ? (
           <>
             <strong className="mono">{flight.dist.toFixed(1)} m</strong>
-            <span className="ppl-verdict">{newBest ? "New best! " : ""}{VERDICT[flight.outcome].title}</span>
-            <span className="ppl-tip">{VERDICT[flight.outcome].tip}</span>
+            <span className="ppl-verdict">{newBest ? tx("New best! ", "Yeni rekor! ") : ""}{VERDICT()[flight.outcome].title}</span>
+            <span className="ppl-tip">{VERDICT()[flight.outcome].tip}</span>
           </>
         ) : (
-          <span className="ppl-tip">{best > 0 ? `Your best: ${best.toFixed(1)} m. Change something and throw again.` : "Set up your plane, then throw it."}</span>
+          <span className="ppl-tip">{best > 0 ? tx(`Your best: ${best.toFixed(1)} m. Change something and throw again.`, `Rekorun: ${best.toFixed(1)} m. Bir şeyi değiştir ve tekrar at.`) : tx("Set up your plane, then throw it.", "Uçağını ayarla, sonra fırlat.")}</span>
         )}
       </div>
     </div>

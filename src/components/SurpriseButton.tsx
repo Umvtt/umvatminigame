@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { prefersReducedMotion } from "../hooks/useReducedMotion";
 import { play } from "../lib/sound";
 import { playableGames } from "../util";
+import { tx } from "../lib/i18n";
 
 /** Spins through the playable games for a moment, then opens one at random. */
 export default function SurpriseButton({ exclude, className = "button button-ghost" }: { exclude?: string; className?: string }) {
@@ -42,7 +43,7 @@ export default function SurpriseButton({ exclude, className = "button button-gho
         <circle cx="12.5" cy="12.5" r="1.2" fill="currentColor" />
         <circle cx="10" cy="10" r="1.2" fill="currentColor" />
       </svg>
-      <span className="surprise-label"><span key={label ?? "idle"}>{label ?? "Surprise me"}</span></span>
+      <span className="surprise-label"><span key={label ?? "idle"}>{label ?? tx("Surprise me", "Şaşırt beni")}</span></span>
     </button>
   );
 }

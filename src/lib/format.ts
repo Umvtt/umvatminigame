@@ -1,6 +1,8 @@
-/** 7.3 -> "7.3s", 83.6 -> "1:23.6" */
+import { numberWord, tx } from "./i18n";
+
+/** 7.3 -> "7.3s" / "7.3 sn", 83.6 -> "1:23.6" */
 export function formatSeconds(s: number) {
-  if (s < 60) return `${s.toFixed(1)}s`;
+  if (s < 60) return `${s.toFixed(1)}${tx("s", " sn")}`;
   const m = Math.floor(s / 60);
   return `${m}:${(s - m * 60).toFixed(1).padStart(4, "0")}`;
 }
@@ -10,5 +12,4 @@ export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s
 
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 
-const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
-export const inWords = (n: number) => WORDS[n] ?? String(n);
+export const inWords = numberWord;

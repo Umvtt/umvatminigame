@@ -4,6 +4,7 @@ import { useReveal } from "../hooks/useReveal";
 import { numberOf, vars } from "../util";
 import Art from "./Art";
 import type { Hovered } from "./Preview";
+import { tx } from "../lib/i18n";
 
 /** One entry in the list. Playable games link to their page; unfinished ones are listed but inert. */
 export default function GameRow({ game, order, played, onHover }: { game: Game; order: number; played: boolean; onHover: (h: Hovered) => void }) {
@@ -23,15 +24,15 @@ export default function GameRow({ game, order, played, onHover }: { game: Game; 
       </span>
       <span className="row-status mono">
         {playable ? (
-          record ? <span className="row-record">{record}</span> : played ? <span>Played</span> : <span className="pill-new">New</span>
+          record ? <span className="row-record">{record}</span> : played ? <span>{tx("Played", "Oynandı")}</span> : <span className="pill-new">{tx("New", "Yeni")}</span>
         ) : (
-          <><i className="dot" aria-hidden />Not done yet</>
+          <><i className="dot" aria-hidden />{tx("Coming soon", "Yakında")}</>
         )}
       </span>
       {playable ? (
-        <span className="row-go" aria-hidden>Play <span className="arrow">→</span></span>
+        <span className="row-go" aria-hidden>{tx("Play", "Oyna")} <span className="arrow">→</span></span>
       ) : (
-        <span className="row-go is-soon" aria-hidden>Not yet</span>
+        <span className="row-go is-soon" aria-hidden>{tx("Not yet", "Henüz değil")}</span>
       )}
       <span className="row-thumb" aria-hidden><Art name={game.art} /></span>
     </>
@@ -45,11 +46,11 @@ export default function GameRow({ game, order, played, onHover }: { game: Game; 
       onFocus={(e) => onHover({ game, row: e.currentTarget })}
     >
       {playable ? (
-        <Link to={`/play/${game.slug}`} viewTransition className="row-link" aria-label={`${game.title}. ${game.description}${record ? ` Your record: ${record}.` : ""}`}>
+        <Link to={`/play/${game.slug}`} viewTransition className="row-link" aria-label={`${game.title}. ${game.description}${record ? ` ${tx("Your record", "Rekorun")}: ${record}.` : ""}`}>
           {body}
         </Link>
       ) : (
-        <div className="row-link is-soon" aria-label={`${game.title}, not done yet. ${game.description}`}>{body}</div>
+        <div className="row-link is-soon" aria-label={`${game.title}, ${tx("coming soon", "yakında")}. ${game.description}`}>{body}</div>
       )}
     </li>
   );
