@@ -3,6 +3,7 @@ import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { tx } from "../../lib/i18n";
 
 export const BEST_KEY = "pixel-hunt:best";
 const LEVELS = 10;
@@ -19,7 +20,7 @@ function makeLevel(n: number, narrow: boolean): Level {
   return { cols, rows, odd: Math.floor(Math.random() * cols * rows), hue: Math.floor(Math.random() * 360), sat: 45 + Math.random() * 30, light, diff: Math.max(1.2, diff) * (Math.random() < 0.5 ? 1 : -1) };
 }
 
-const fmt = (s: number) => `${s.toFixed(1)}s`;
+const fmt = (s: number) => `${s.toFixed(1)}${tx("s", " sn")}`;
 
 export default function PixelHunt() {
   const [best, setBest] = useLocalStorage<number | null>(BEST_KEY, null);
@@ -90,9 +91,9 @@ export default function PixelHunt() {
           {Array.from({ length: 24 }, (_, i) => <i key={i} className={i === 14 ? "is-odd" : ""} />)}
         </div>
         <div>
-          <p className="lede">One tile is a slightly different colour. Click it. Ten rounds, each one subtler than the last. Wrong clicks cost {PENALTY} seconds.</p>
-          <p className="mono ph-sub">{best !== null ? `Your best: ${fmt(best)}` : "About a minute, if your eyes are good."}</p>
-          <button type="button" className="button button-lg" onClick={begin}>Start <span className="arrow" aria-hidden>→</span></button>
+          <p className="lede">{tx(`One tile is a slightly different colour. Click it. Ten rounds, each one subtler than the last. Wrong clicks cost ${PENALTY} seconds.`, `Karelerden biri biraz farklı renkte. Ona tıkla. On tur var, her biri bir öncekinden daha zor. Yanlış tıklama ${PENALTY} saniye ekler.`)}</p>
+          <p className="mono ph-sub">{best !== null ? tx(`Your best: ${fmt(best)}`, `Rekorun: ${fmt(best)}`) : tx("About a minute, if your eyes are good.", "Gözlerin iyiyse yaklaşık bir dakika.")}</p>
+          <button type="button" className="button button-lg" onClick={begin}>{tx("Start", "Başla")} <span className="arrow" aria-hidden>→</span></button>
         </div>
       </div>
     );
@@ -103,13 +104,13 @@ export default function PixelHunt() {
     return (
       <Result
         slug="pixel-hunt"
-        eyebrow={newBest ? "All ten found · new best" : "All ten found"}
-        title={finest < 2 ? "Eyes like a hawk." : finest < 4 ? "Sharp eyes." : "Found them all."}
-        stat={{ value: fmt(total), label: penalty ? `incl. ${penalty}s penalty` : "total time" }}
+        eyebrow={newBest ? tx("All ten found · new best", "Onu da bulundu · yeni rekor") : tx("All ten found", "Onu da bulundu")}
+        title={finest < 2 ? tx("Eyes like a hawk.", "Şahin gözlü.") : finest < 4 ? tx("Sharp eyes.", "Keskin gözler.") : tx("Found them all.", "Hepsini buldun.")}
+        stat={{ value: fmt(total), label: penalty ? tx(`incl. ${penalty}s penalty`, `${penalty} sn ceza dahil`) : tx("total time", "toplam süre") }}
         onReplay={begin}
-        share={`Doodad · Pixel Hunt: all ten in ${fmt(total)}. I spotted a colour just ${finest.toFixed(1)}% different.`}
+        share={tx(`Doodad · Pixel Hunt: all ten in ${fmt(total)}. I spotted a colour just ${finest.toFixed(1)}% different.`, `Doodad · Piksel Avı: onu da ${fmt(total)} içinde. Sadece %${finest.toFixed(1)} farklı bir rengi yakaladım.`)}
       >
-        <p className="lede">The faintest one you spotted was just <strong>{finest.toFixed(1)}%</strong> lighter or darker than the tiles around it.{best !== null && !newBest ? ` Your best is ${fmt(best)}.` : ""}</p>
+        <p className="lede">{tx(<>The faintest one you spotted was just <strong>{finest.toFixed(1)}%</strong> lighter or darker than the tiles around it.</>, <>Yakaladığın en silik fark, etrafındaki karelerden sadece <strong>%{finest.toFixed(1)}</strong> daha açık ya da koyuydu.</>)}{best !== null && !newBest ? tx(` Your best is ${fmt(best)}.`, ` Rekorun ${fmt(best)}.`) : ""}</p>
       </Result>
     );
   }
@@ -122,16 +123,16 @@ export default function PixelHunt() {
   return (
     <div className="ph">
       <div className="ph-head mono">
-        <ol className="ph-pips" aria-label={`Round ${n + 1} of ${LEVELS}`}>
+        <ol className="ph-pips" aria-label={tx(`Round ${n + 1} of ${LEVELS}`, `Tur ${n + 1} / ${LEVELS}`)}>
           {Array.from({ length: LEVELS }, (_, k) => <li key={k} className={k < n ? "is-done" : k === n ? "is-now" : ""} />)}
         </ol>
-        <span>{fmt(elapsed + penalty)}{penalty ? <em> (+{penalty}s)</em> : null}</span>
+        <span>{fmt(elapsed + penalty)}{penalty ? <em> (+{penalty}{tx("s", " sn")})</em> : null}</span>
       </div>
       <div
         className={`ph-grid ${phase === "found" ? "is-found" : ""}`}
         style={{ gridTemplateColumns: `repeat(${level.cols}, 1fr)` }}
         role="group"
-        aria-label={`Round ${n + 1}: ${total} tiles. One is a different colour. Use the arrow keys to move.`}
+        aria-label={tx(`Round ${n + 1}: ${total} tiles. One is a different colour. Use the arrow keys to move.`, `Tur ${n + 1}: ${total} kare. Biri farklı renkte. Ok tuşlarıyla gezin.`)}
         onKeyDown={(e) => {
           const cur = Number((document.activeElement as HTMLElement)?.dataset.i ?? -1);
           if (cur < 0) return;
@@ -149,14 +150,16 @@ export default function PixelHunt() {
             className={`ph-tile ${phase === "found" && i === level.odd ? "is-odd" : ""} ${miss === i ? "is-miss" : ""}`}
             style={{ background: i === level.odd ? odd : base }}
             onClick={() => pick(i)}
-            aria-label={`Tile ${i + 1}`}
+            aria-label={tx(`Tile ${i + 1}`, `Kare ${i + 1}`)}
             data-i={i}
             tabIndex={i === 0 ? 0 : -1}
           />
         ))}
       </div>
       <p className="game-note mono" aria-live="polite">
-        {phase === "found" ? `Found it. That one was ${Math.abs(level.diff).toFixed(1)}% ${level.diff > 0 ? "lighter" : "darker"}.` : `Round ${n + 1}: ${total} tiles. Difference: ${Math.abs(level.diff).toFixed(1)}%.`}
+        {phase === "found"
+          ? tx(`Found it. That one was ${Math.abs(level.diff).toFixed(1)}% ${level.diff > 0 ? "lighter" : "darker"}.`, `Buldun. O kare %${Math.abs(level.diff).toFixed(1)} daha ${level.diff > 0 ? "açıktı" : "koyuydu"}.`)
+          : tx(`Round ${n + 1}: ${total} tiles. Difference: ${Math.abs(level.diff).toFixed(1)}%.`, `Tur ${n + 1}: ${total} kare. Fark: %${Math.abs(level.diff).toFixed(1)}.`)}
       </p>
     </div>
   );

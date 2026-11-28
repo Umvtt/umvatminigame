@@ -3,6 +3,7 @@ import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { tx } from "../../lib/i18n";
 
 const TARGETS = [10, 30, 60] as const;
 type Target = (typeof TARGETS)[number];
@@ -11,15 +12,15 @@ export const HISTORY_KEY = "internal-clock:history";
 
 const err = (a: Attempt) => (a.got - a.target) / a.target;
 const pct = (r: number) => `${Math.abs(r * 100).toFixed(1)}%`;
-const sec = (s: number) => `${s.toFixed(2)}s`;
+const sec = (s: number) => `${s.toFixed(2)}${tx("s", " sn")}`;
 
 function verdict(r: number) {
   const a = Math.abs(r);
-  if (a < 0.02) return "Like a metronome.";
-  if (a < 0.05) return "Very close.";
-  if (a < 0.12) return "Not bad at all.";
-  if (a < 0.25) return "Your clock wandered.";
-  return "Time is a construct, apparently.";
+  if (a < 0.02) return tx("Like a metronome.", "Metronom gibisin.");
+  if (a < 0.05) return tx("Very close.", "Çok yakın.");
+  if (a < 0.12) return tx("Not bad at all.", "Hiç fena değil.");
+  if (a < 0.25) return tx("Your clock wandered.", "Saatin biraz şaşmış.");
+  return tx("Time is a construct, apparently.", "Zaman da göreceli zaten.");
 }
 
 /** The length of your inner minute, from all attempts (scaled to a 60s target). */
@@ -75,25 +76,28 @@ export default function InternalClock() {
     return (
       <Result
         slug="internal-clock"
-        eyebrow={`Target ${last.target} seconds${isBest ? " · new best" : ""}`}
+        eyebrow={tx(`Target ${last.target} seconds${isBest ? " · new best" : ""}`, `Hedef ${last.target} saniye${isBest ? " · yeni rekor" : ""}`)}
         title={verdict(r)}
-        stat={{ value: sec(last.got), label: r < 0 ? `${pct(r)} early` : `${pct(r)} late` }}
+        stat={{ value: sec(last.got), label: r < 0 ? tx(`${pct(r)} early`, `${pct(r)} erken`) : tx(`${pct(r)} late`, `${pct(r)} geç`) }}
         onReplay={() => setPhase("pick")}
-        replayLabel="Try again"
-        share={`Doodad · Internal Clock: I stopped a ${last.target}s timer at ${sec(last.got)} (${pct(r)} ${r < 0 ? "early" : "late"}).`}
+        replayLabel={tx("Try again", "Tekrar dene")}
+        share={tx(`Doodad · Internal Clock: I stopped a ${last.target}s timer at ${sec(last.got)} (${pct(r)} ${r < 0 ? "early" : "late"}).`, `Doodad · İç Saat: ${last.target} saniyelik sayacı ${sec(last.got)} anında durdurdum (%${Math.abs(r * 100).toFixed(1)} ${r < 0 ? "erken" : "geç"}).`)}
       >
         <div className="ic-line" aria-hidden>
           <div className="ic-track">
-            <i className="ic-target" style={{ left: `${(last.target / span) * 100}%` }}><span className="mono">{last.target}s</span></i>
-            <i className="ic-you" style={{ left: `${(last.got / span) * 100}%` }}><span className="mono">you</span></i>
+            <i className="ic-target" style={{ left: `${(last.target / span) * 100}%` }}><span className="mono">{last.target}{tx("s", " sn")}</span></i>
+            <i className="ic-you" style={{ left: `${(last.got / span) * 100}%` }}><span className="mono">{tx("you", "sen")}</span></i>
           </div>
         </div>
         <p className="lede">
-          You stopped {Math.abs(last.got - last.target).toFixed(2)} seconds {r < 0 ? "too early" : "too late"}.
-          {minute !== null && history.length >= 3 && <> Across all your tries, your inner minute is about <strong>{minute.toFixed(1)} seconds</strong> long.</>}
+          {tx(`You stopped ${Math.abs(last.got - last.target).toFixed(2)} seconds ${r < 0 ? "too early" : "too late"}.`, `${Math.abs(last.got - last.target).toFixed(2)} saniye ${r < 0 ? "erken" : "geç"} durdurdun.`)}
+          {minute !== null && history.length >= 3 && (tx(
+            <> Across all your tries, your inner minute is about <strong>{minute.toFixed(1)} seconds</strong> long.</>,
+            <> Tüm denemelerine bakınca senin içindeki bir dakika yaklaşık <strong>{minute.toFixed(1)} saniye</strong> sürüyor.</>,
+          ))}
         </p>
         {sameTarget.length > 1 && (
-          <ol className="ic-history mono" aria-label={`Your last ${Math.min(10, sameTarget.length)} tries at ${target} seconds`}>
+          <ol className="ic-history mono" aria-label={tx(`Your last ${Math.min(10, sameTarget.length)} tries at ${target} seconds`, `${target} saniyede son ${Math.min(10, sameTarget.length)} denemen`)}>
             {sameTarget.slice(-10).map((a, i) => {
               const e = err(a);
               return (
@@ -113,28 +117,28 @@ export default function InternalClock() {
     return (
       <div className="ic ic-running">
         <div className="ic-orb" aria-hidden><i /><i /><i /></div>
-        <p className="ic-say">Counting. Silently. Stop at exactly <strong>{target} seconds</strong>.</p>
-        <button ref={stopBtn} type="button" className="button button-lg ic-stop" onClick={stop}>Stop</button>
-        <p className="mono ic-hint">Space or Enter also stops it. No peeking at clocks.</p>
-        <span className="visually-hidden" role="status">Timer running</span>
+        <p className="ic-say">{tx(<>Counting. Silently. Stop at exactly <strong>{target} seconds</strong>.</>, <>Sessizce say. Tam <strong>{target}. saniyede</strong> durdur.</>)}</p>
+        <button ref={stopBtn} type="button" className="button button-lg ic-stop" onClick={stop}>{tx("Stop", "Durdur")}</button>
+        <p className="mono ic-hint">{tx("Space or Enter also stops it. No peeking at clocks.", "Boşluk ya da Enter da durdurur. Saate bakmak yok.")}</p>
+        <span className="visually-hidden" role="status">{tx("Timer running", "Sayaç çalışıyor")}</span>
       </div>
     );
   }
 
   return (
     <div className="ic">
-      <p className="ic-say">How long should your clock run?</p>
-      <div className="ic-targets" role="radiogroup" aria-label="Target time">
+      <p className="ic-say">{tx("How long should your clock run?", "Saatin ne kadar çalışsın?")}</p>
+      <div className="ic-targets" role="radiogroup" aria-label={tx("Target time", "Hedef süre")}>
         {TARGETS.map((t) => (
           <button key={t} type="button" role="radio" aria-checked={target === t} className={`ic-target-btn ${target === t ? "is-on" : ""}`} onClick={() => { setTarget(t); play("tick"); }}>
-            <strong className="mono">{t}</strong><span>seconds</span>
+            <strong className="mono">{t}</strong><span>{tx("seconds", "saniye")}</span>
           </button>
         ))}
       </div>
-      <button type="button" className="button button-lg" onClick={start}>Start the clock <span className="arrow" aria-hidden>→</span></button>
+      <button type="button" className="button button-lg" onClick={start}>{tx("Start the clock", "Saati başlat")} <span className="arrow" aria-hidden>→</span></button>
       <p className="mono ic-hint">
-        {bestErr !== null ? `Your best at ${target}s: off by ${pct(bestErr)}` : "There's no clock on screen. That's the point."}
-        {minute !== null && history.length >= 3 ? ` · Your inner minute: ${minute.toFixed(1)}s` : ""}
+        {bestErr !== null ? tx(`Your best at ${target}s: off by ${pct(bestErr)}`, `${target} sn'de en iyin: %${(bestErr * 100).toFixed(1)} sapma`) : tx("There's no clock on screen. That's the point.", "Ekranda saat yok. Olay da bu zaten.")}
+        {minute !== null && history.length >= 3 ? tx(` · Your inner minute: ${minute.toFixed(1)}s`, ` · İç dakikan: ${minute.toFixed(1)} sn`) : ""}
       </p>
     </div>
   );

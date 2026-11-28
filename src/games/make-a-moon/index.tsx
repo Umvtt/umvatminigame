@@ -4,6 +4,7 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { prefersReducedMotion } from "../../hooks/useReducedMotion";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { tx } from "../../lib/i18n";
 
 // Physics (unchanged from the original): a fixed logical space, scaled to fit the screen.
 const PLANET_R = 34;
@@ -42,7 +43,7 @@ export default function MakeAMoon() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [best, setBest] = useLocalStorage("make-a-moon:best", 0);
   const [stats, setStats] = useState({ inOrbit: 0, flying: 0, lost: 0 });
-  const [note, setNote] = useState("Press anywhere in space, pull back, and let go.");
+  const [note, setNote] = useState(() => tx("Press anywhere in space, pull back, and let go.", "Uzayda herhangi bir yere bas, geri çek ve bırak."));
   const [layout, setLayout] = useState<LayoutName>("wide");
   const bestRef = useRef(best);
   bestRef.current = best;
@@ -174,7 +175,7 @@ export default function MakeAMoon() {
       if (drag) return;
       const [x, y] = toWorld(e);
       if (Math.hypot(x - CX, y - CY) < PLANET_R + MOON_R + 6) {
-        setNote("That's the planet. Start a little further out.");
+        setNote(tx("That's the planet. Start a little further out.", "Orası gezegen. Biraz daha dışarıdan başla."));
         return;
       }
       el.setPointerCapture(e.pointerId);
@@ -195,7 +196,7 @@ export default function MakeAMoon() {
       if (moons.length > MAX_MOONS) moons.shift();
       drag = null;
       play("whoosh");
-      setNote(Math.hypot(vx, vy) < 20 ? "That one just… dropped." : "Launched. Watch it go.");
+      setNote(Math.hypot(vx, vy) < 20 ? tx("That one just… dropped.", "Bu öylece… düştü.") : tx("Launched. Watch it go.", "Fırlatıldı. İzle."));
       if (!countedPlay) { countedPlay = true; markPlayed("make-a-moon"); }
     };
     const onCancel = () => { drag = null; };
@@ -228,25 +229,25 @@ export default function MakeAMoon() {
         if (o > m.orbits) {
           m.orbits = o;
           if (o === 1 || o === 5 || o === 10) {
-            fx.push({ x: m.x, y: m.y, t: 0, kind: "pulse", label: o === 1 ? "Orbit" : o === 10 ? "Stable" : `${o} orbits` });
+            fx.push({ x: m.x, y: m.y, t: 0, kind: "pulse", label: o === 1 ? tx("Orbit", "Yörünge") : o === 10 ? tx("Stable", "Kararlı") : tx(`${o} orbits`, `${o} tur`) });
             play(o === 1 ? "success" : "milestone");
-            if (o === 1) setNote("Orbit! That moon made it all the way around.");
-            if (o === 10) setNote("Ten orbits. That one's here to stay.");
+            if (o === 1) setNote(tx("Orbit! That moon made it all the way around.", "Yörünge! Bu ay tam bir tur attı."));
+            if (o === 10) setNote(tx("Ten orbits. That one's here to stay.", "On tur. Bu ay artık kalıcı."));
           }
         }
       }
       const gone = new Set<Moon>();
       for (const m of moons) {
         const r = Math.hypot(m.x - CX, m.y - CY);
-        if (r < PLANET_R + MOON_R) { gone.add(m); burst(m.x, m.y, "Crashed into the planet."); }
-        else if (r > 1400) { gone.add(m); lost += 1; setNote("Escaped into deep space."); }
+        if (r < PLANET_R + MOON_R) { gone.add(m); burst(m.x, m.y, tx("Crashed into the planet.", "Gezegene çarptı.")); }
+        else if (r > 1400) { gone.add(m); lost += 1; setNote(tx("Escaped into deep space.", "Derin uzaya kaçtı.")); }
       }
       for (let i = 0; i < moons.length; i++) {
         for (let j = i + 1; j < moons.length; j++) {
           const a = moons[i], b = moons[j];
           if (!gone.has(a) && !gone.has(b) && Math.hypot(a.x - b.x, a.y - b.y) < MOON_R * 2) {
             gone.add(a); gone.add(b);
-            burst((a.x + b.x) / 2, (a.y + b.y) / 2, "Two moons collided.");
+            burst((a.x + b.x) / 2, (a.y + b.y) / 2, tx("Two moons collided.", "İki ay çarpıştı."));
             lost += 1;
           }
         }
@@ -361,7 +362,7 @@ export default function MakeAMoon() {
             ctx.fillStyle = rgba(c.accent);
             ctx.font = "500 12px 'JetBrains Mono', monospace";
             ctx.textAlign = "center";
-            ctx.fillText(f.label.toUpperCase(), f.x, f.y - 16 - k * 18);
+            ctx.fillText(f.label.toLocaleUpperCase(tx("en", "tr")), f.x, f.y - 16 - k * 18);
           }
         }
         ctx.globalAlpha = 1;
@@ -394,11 +395,11 @@ export default function MakeAMoon() {
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;
         disc(d.x, d.y, MOON_R, c.fg, c.fg);
-        const label = outcome === "orbit" ? "Looks like an orbit" : outcome === "crash" ? "Will crash" : "Will escape";
+        const label = outcome === "orbit" ? tx("Looks like an orbit", "Yörüngeye girecek") : outcome === "crash" ? tx("Will crash", "Çarpacak") : tx("Will escape", "Kaçacak");
         ctx.font = "500 12px 'JetBrains Mono', monospace";
         ctx.textAlign = d.x > W - 160 ? "right" : "left";
         ctx.fillStyle = tone;
-        ctx.fillText(label.toUpperCase(), d.x + (d.x > W - 160 ? -14 : 14), d.y - 14);
+        ctx.fillText(label.toLocaleUpperCase(tx("en", "tr")), d.x + (d.x > W - 160 ? -14 : 14), d.y - 14);
       }
     };
 
@@ -426,7 +427,7 @@ export default function MakeAMoon() {
         setStats({ inOrbit, flying: moons.filter((m) => m.fade === 1).length - inOrbit, lost });
         if (inOrbit > bestRef.current) {
           setBest(inOrbit);
-          if (inOrbit > 1) setNote(`New record: ${inOrbit} moons in orbit at once.`);
+          if (inOrbit > 1) setNote(tx(`New record: ${inOrbit} moons in orbit at once.`, `Yeni rekor: aynı anda ${inOrbit} ay yörüngede.`));
         }
       }
     };
@@ -456,16 +457,16 @@ export default function MakeAMoon() {
         ref={canvas}
         className={`moon-canvas is-${layout}`}
         role="img"
-        aria-label="Space with a planet in the middle. Press, pull back and release to launch a moon."
+        aria-label={tx("Space with a planet in the middle. Press, pull back and release to launch a moon.", "Ortasında bir gezegen olan uzay. Ay fırlatmak için bas, geri çek ve bırak.")}
       />
       <div className="moon-bar">
         <dl className="moon-stats">
-          <div className="is-orbit"><dt className="mono">In orbit</dt><dd className="mono"><Roll value={stats.inOrbit} /></dd></div>
-          <div><dt className="mono">Flying</dt><dd className="mono"><Roll value={stats.flying} /></dd></div>
-          <div><dt className="mono">Lost</dt><dd className="mono"><Roll value={stats.lost} /></dd></div>
-          <div><dt className="mono">Best</dt><dd className="mono"><Roll value={best} /></dd></div>
+          <div className="is-orbit"><dt className="mono">{tx("In orbit", "Yörüngede")}</dt><dd className="mono"><Roll value={stats.inOrbit} /></dd></div>
+          <div><dt className="mono">{tx("Flying", "Uçuşta")}</dt><dd className="mono"><Roll value={stats.flying} /></dd></div>
+          <div><dt className="mono">{tx("Lost", "Kayıp")}</dt><dd className="mono"><Roll value={stats.lost} /></dd></div>
+          <div><dt className="mono">{tx("Best", "Rekor")}</dt><dd className="mono"><Roll value={best} /></dd></div>
         </dl>
-        <button type="button" className="button button-ghost button-sm" onClick={() => clearRef.current()} disabled={stats.inOrbit + stats.flying === 0}>Clear the sky</button>
+        <button type="button" className="button button-ghost button-sm" onClick={() => clearRef.current()} disabled={stats.inOrbit + stats.flying === 0}>{tx("Clear the sky", "Gökyüzünü temizle")}</button>
       </div>
       <p className="game-note mono" aria-live="polite">{note}</p>
     </div>

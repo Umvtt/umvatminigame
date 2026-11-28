@@ -5,11 +5,18 @@ import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
 import { readNumber, writeJSON } from "../../lib/storage";
 import { GROWN_KEY, STAGES, stageIndex } from "./stages";
+import { tx } from "../../lib/i18n";
 
 const SETTLE_MS = 2500; // after a disturbance, growth pauses this long
 const GRACE_MS = 1200; // ignore whatever brought you here
-const HUSH = ["Shh.", "It flinched.", "Hands off.", "It was almost asleep.", "Patience.", "Too much.", "It felt that.", "Stillness, please."];
-const STAGE_NEWS = ["", "It sprouted.", "A proper little seedling now.", "Look at it go.", "There's a bud.", "It's flowering.", "Full bloom. You did this by doing nothing."];
+const HUSH = () => tx(
+  ["Shh.", "It flinched.", "Hands off.", "It was almost asleep.", "Patience.", "Too much.", "It felt that.", "Stillness, please."],
+  ["Şşş.", "İrkildi.", "Elini çek.", "Neredeyse uyuyordu.", "Sabır.", "Fazla oldu.", "Bunu hissetti.", "Kıpırdama lütfen."],
+);
+const STAGE_NEWS = () => tx(
+  ["", "It sprouted.", "A proper little seedling now.", "Look at it go.", "There's a bud.", "It's flowering.", "Full bloom. You did this by doing nothing."],
+  ["", "Filizlendi.", "Artık düzgün bir fide.", "Bak nasıl büyüyor.", "Bir tomurcuk var.", "Çiçek açıyor.", "Tam çiçekte. Bunu hiçbir şey yapmayarak başardın."],
+);
 
 const save = (v: number) => writeJSON(GROWN_KEY, Math.round(v));
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -88,7 +95,7 @@ export default function LeaveItAlone() {
   const [grown, setGrown] = useState(() => readNumber(GROWN_KEY));
   const [streak, setStreak] = useState(0);
   const [touches, setTouches] = useState(0);
-  const [hush, setHush] = useState<string | null>("Okay. Now leave it alone.");
+  const [hush, setHush] = useState<string | null>(() => tx("Okay. Now leave it alone.", "Tamam. Şimdi ona dokunma."));
   const [news, setNews] = useState<string | null>(null);
   const [shiver, setShiver] = useState(0);
   const [visible, setVisible] = useState(true);
@@ -113,7 +120,7 @@ export default function LeaveItAlone() {
       if (now - lastHush > 900) {
         lastHush = now;
         setTouches((t) => t + 1);
-        setHush(HUSH[Math.floor(Math.random() * HUSH.length)]);
+        setHush(HUSH()[Math.floor(Math.random() * HUSH().length)]);
         setShiver((s) => s + 1);
         play("shh");
       }
@@ -129,7 +136,7 @@ export default function LeaveItAlone() {
       started.current = true;
       mountedAt.current = performance.now(); // ignore the click that started it
       settledAt.current = performance.now() + GRACE_MS;
-      setHush("Okay. Now leave it alone.");
+      setHush(tx("Okay. Now leave it alone.", "Tamam. Şimdi ona dokunma."));
     };
     const onPause = () => { started.current = false; };
     window.addEventListener("doodad:start", onStart);
@@ -167,17 +174,17 @@ export default function LeaveItAlone() {
   useEffect(() => {
     if (stageIdx > lastStage.current) {
       lastStage.current = stageIdx;
-      setNews(STAGE_NEWS[stageIdx] ?? null);
-      play(stageIdx === STAGES.length - 1 ? "chord" : "milestone");
+      setNews(STAGE_NEWS()[stageIdx] ?? null);
+      play(stageIdx === STAGES().length - 1 ? "chord" : "milestone");
       if (!counted.current) { counted.current = true; markPlayed("leave-it-alone"); }
       const t = window.setTimeout(() => setNews(null), 4000);
       return () => window.clearTimeout(t);
     }
   }, [stageIdx]);
 
-  const [, stageName] = STAGES[stageIdx];
-  const next = STAGES[stageIdx + 1];
-  const progress = next ? (grown - STAGES[stageIdx][0]) / (next[0] - STAGES[stageIdx][0]) : 1;
+  const [, stageName] = STAGES()[stageIdx];
+  const next = STAGES()[stageIdx + 1];
+  const progress = next ? (grown - STAGES()[stageIdx][0]) / (next[0] - STAGES()[stageIdx][0]) : 1;
   const calm = !hush && visible;
   const done = !next;
 
@@ -191,14 +198,14 @@ export default function LeaveItAlone() {
     save(0);
     lastStage.current = 0;
     setConfirmReset(false);
-    setHush("Fresh soil. Start again.");
+    setHush(tx("Fresh soil. Start again.", "Taze toprak. Yeniden başla."));
   };
 
   let status: string;
-  if (!visible) status = "Paused. It only grows while you keep it company.";
-  else if (done && !hush) status = "Fully grown. Nothing to do now but look at it.";
+  if (!visible) status = tx("Paused. It only grows while you keep it company.", "Durakladı. Sadece ona eşlik ederken büyür.");
+  else if (done && !hush) status = tx("Fully grown. Nothing to do now but look at it.", "Tamamen büyüdü. Artık sadece ona bakmak kaldı.");
   else if (news && !hush) status = news;
-  else status = hush ?? "Growing. Keep still.";
+  else status = hush ?? tx("Growing. Keep still.", "Büyüyor. Kıpırdama.");
 
   return (
     <div className="lia">
@@ -209,7 +216,7 @@ export default function LeaveItAlone() {
           <div key={shiver} className={shiver ? "lia-shiver" : ""}>
             <Plant g={grown} />
           </div>
-          <span className="lia-zone mono" aria-hidden>its space</span>
+          <span className="lia-zone mono" aria-hidden>{tx("its space", "onun alanı")}</span>
         </div>
 
         <div className="lia-meta">
@@ -218,30 +225,33 @@ export default function LeaveItAlone() {
             {status}
           </p>
           <div className="lia-stage-name">
-            <span className="mono">Stage {stageIdx + 1} of {STAGES.length}</span>
+            <span className="mono">{tx(`Stage ${stageIdx + 1} of ${STAGES().length}`, `Aşama ${stageIdx + 1} / ${STAGES().length}`)}</span>
             <strong key={stageName}>{stageName}</strong>
           </div>
-          <ol className="lia-track" aria-label={`Stage ${stageIdx + 1} of ${STAGES.length}`}>
-            {STAGES.map(([, name], k) => (
+          <ol className="lia-track" aria-label={tx(`Stage ${stageIdx + 1} of ${STAGES().length}`, `Aşama ${stageIdx + 1} / ${STAGES().length}`)}>
+            {STAGES().map(([, name], k) => (
               <li key={name} className={k < stageIdx || done ? "is-done" : k === stageIdx ? "is-now" : ""} title={name}>
                 {k === stageIdx && !done && <i style={{ transform: `scaleX(${progress})` }} />}
               </li>
             ))}
           </ol>
           <p className="lia-next mono">
-            {next ? <>{next[1]} in {clock(Math.max(0, next[0] - grown))} of stillness</> : "Nothing left to grow."}
+            {next ? tx(`${next[1]} in ${clock(Math.max(0, next[0] - grown))} of stillness`, `${clock(Math.max(0, next[0] - grown))} hareketsizlik sonra: ${next[1].toLocaleLowerCase("tr")}`) : tx("Nothing left to grow.", "Büyüyecek bir şey kalmadı.")}
           </p>
           <dl className="lia-stats mono">
-            <div><dt>Still for</dt><dd>{clock(streak)}</dd></div>
-            <div><dt>All-time stillness</dt><dd>{clock(grown)}</dd></div>
-            <div><dt>Disturbed</dt><dd>{touches}×</dd></div>
+            <div><dt>{tx("Still for", "Hareketsiz")}</dt><dd>{clock(streak)}</dd></div>
+            <div><dt>{tx("All-time stillness", "Toplam hareketsizlik")}</dt><dd>{clock(grown)}</dd></div>
+            <div><dt>{tx("Disturbed", "Rahatsız edildi")}</dt><dd>{touches}×</dd></div>
           </dl>
           <p className="lia-rules">
-            <strong>What disturbs it:</strong> moving your pointer over its space, clicking, typing or scrolling. Moving your mouse elsewhere is fine. It only grows while this tab is visible, and it remembers its progress.
+            {tx(
+              <><strong>What disturbs it:</strong> moving your pointer over its space, clicking, typing or scrolling. Moving your mouse elsewhere is fine. It only grows while this tab is visible, and it remembers its progress.</>,
+              <><strong>Onu rahatsız eden şeyler:</strong> imleci onun alanında gezdirmek, tıklamak, yazmak ya da kaydırmak. Fareyi başka yerde oynatabilirsin. Sadece bu sekme açıkken büyür ve ilerlemesini hatırlar.</>,
+            )}
           </p>
           {!done && (
             <button type="button" className={`button button-ghost button-sm ${confirmReset ? "is-danger" : ""}`} onClick={() => reset()}>
-              {confirmReset ? "Click again to uproot it" : "Start over"}
+              {confirmReset ? tx("Click again to uproot it", "Sökmek için tekrar tıkla") : tx("Start over", "Baştan başla")}
             </button>
           )}
         </div>
@@ -250,14 +260,14 @@ export default function LeaveItAlone() {
       {done && (
         <Result
           slug="leave-it-alone"
-          eyebrow="Stage 7 of 7"
-          title="In full bloom."
-          stat={{ value: clock(grown), label: "of stillness" }}
+          eyebrow={tx("Stage 7 of 7", "Aşama 7 / 7")}
+          title={tx("In full bloom.", "Tam çiçekte.")}
+          stat={{ value: clock(grown), label: tx("of stillness", "hareketsizlik") }}
           onReplay={() => reset(true)}
-          replayLabel="Plant a new seed"
-          share={`Doodad · Leave It Alone: I grew a plant to full bloom with ${clock(grown)} of doing absolutely nothing.`}
+          replayLabel={tx("Plant a new seed", "Yeni tohum ek")}
+          share={tx(`Doodad · Leave It Alone: I grew a plant to full bloom with ${clock(grown)} of doing absolutely nothing.`, `Doodad · Dokunma: ${clock(grown)} boyunca kesinlikle hiçbir şey yapmayarak bir bitkiyi tam çiçeğe getirdim.`)}
         >
-          <p className="lede">Twelve minutes of not touching anything, and this is what grew. It'll stay like this until you plant a new seed.</p>
+          <p className="lede">{tx("Twelve minutes of not touching anything, and this is what grew. It'll stay like this until you plant a new seed.", "On iki dakika hiçbir şeye dokunmadın ve bu büyüdü. Yeni bir tohum ekene kadar böyle kalacak.")}</p>
         </Result>
       )}
     </div>

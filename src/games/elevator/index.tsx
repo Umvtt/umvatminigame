@@ -3,6 +3,7 @@ import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { tx } from "../../lib/i18n";
 
 type Flags = Record<string, boolean>;
 type Choice = {
@@ -10,14 +11,16 @@ type Choice = {
   reply: string | ((f: Flags) => string);
   awk: number | ((f: Flags) => number);
   set?: string;
+  /** the humming choice (it can make the stranger laugh) */
+  hum?: boolean;
 };
 type Beat = { floor: number; scene: string; doors?: boolean; choices: Choice[] };
 
 const START_AWK = 20;
 const BEAT_SECONDS = 10;
-const SILENCE: Choice = { text: "", reply: "You say nothing for slightly too long.", awk: 12 };
+const silence = (): Choice => ({ text: "", reply: tx("You say nothing for slightly too long.", "Biraz fazla uzun süre hiçbir şey demiyorsun."), awk: 12 });
 
-const BEATS: Beat[] = [
+const BEATS_EN: Beat[] = [
   {
     floor: 2,
     scene: "The doors close. It's just you and a stranger holding a very large plant. A leaf brushes your shoulder.",
@@ -61,6 +64,7 @@ const BEATS: Beat[] = [
     choices: [
       {
         text: "Hum along.",
+        hum: true,
         reply: (f) => (f.laughed ? "The stranger, impossibly, harmonises. It's beautiful. It's terrible." : "They do not hum along. You hum alone."),
         awk: (f) => (f.laughed ? -18 : 22),
       },
@@ -70,37 +74,104 @@ const BEATS: Beat[] = [
   },
 ];
 
+const BEATS_TR: Beat[] = [
+  {
+    floor: 2,
+    scene: "Kapılar kapanıyor. Sadece sen ve kocaman bir saksı bitki tutan bir yabancı varsınız. Bir yaprak omzuna değiyor.",
+    choices: [
+      { text: "“Güzel bitki.”", reply: "“Sağ ol. Benim değil. Geri götürüyorum.” Daha fazla açıklamıyor.", awk: 4, set: "plant" },
+      { text: "Bir şey deme. Kat numaralarını izle.", reply: "Yabancı da kat numaralarını izliyor. Bir anlığına birsiniz.", awk: 8 },
+      { text: "“Bu fikus mu?”", reply: "“Deve tabanı.” Bir duraksama. “Ama yaklaştın.”", awk: 14 },
+    ],
+  },
+  {
+    floor: 4,
+    scene: "“Eee,” diyor yabancı. “Kaçıncı kat?”",
+    choices: [
+      { text: "“Herhalde seninle aynı.”", reply: "İkiniz de henüz hiçbir tuşa basmadınız. Bunu aynı anda fark ediyorsunuz.", awk: 18 },
+      { text: "“On iki. En üst.”", reply: "“Havalı,” diyor, ne demek istediğini tam çözemiyorsun.", awk: 0 },
+      { text: "Bütün tuşlara bas.", reply: "Bütün katlar yanıyor. Yabancı bir şey demiyor. Asansör de bir şey demiyor.", awk: 35, set: "allButtons" },
+    ],
+  },
+  {
+    floor: 6,
+    doors: true,
+    scene: "Asansör duruyor. Kapılar açılıyor. Kimse yok. Kapılar yavaşça, seni yargılar gibi tekrar kapanıyor.",
+    choices: [
+      { text: "“Hayaletler.”", reply: "Yabancı gülüyor. Gerçekten gülüyor.", awk: -15, set: "laughed" },
+      { text: "Telefonuna bakıyormuş gibi yap.", reply: "Hiç bildirim yok. Yine de kararlı bir şekilde kaydırıyorsun.", awk: 6 },
+      { text: "Kimse için kapıyı tut.", reply: "Saygılı bir üç saniye tutuyorsun. Kimin için? Kimse bilmiyor.", awk: 18 },
+    ],
+  },
+  {
+    floor: 8,
+    scene: "“Burada mı çalışıyorsun?” diye soruyor.",
+    choices: [
+      { text: "“Hayır. Sadece asansöre biniyorum.”", reply: "“Keyfine mi?” “Keyfime.” Bitkiyi aranıza biraz kaydırıyor.", awk: 16 },
+      { text: "“Evet. Muhasebede.”", reply: "“Aa, ben de.” Sen muhasebede çalışmıyorsun.", awk: 6, set: "accounting" },
+      { text: "“Sen?”", reply: "“Üçüncü günüm,” diyor. “Tuvaletin yerini hâlâ bilmiyorum.”", awk: -4, set: "newbie" },
+    ],
+  },
+  {
+    floor: 10,
+    scene: "Asansör uğulduyor. İki kat kaldı. Burası hep en uzun kısımdır.",
+    choices: [
+      {
+        text: "Mırıldan.",
+        hum: true,
+        reply: (f) => (f.laughed ? "Yabancı, inanılmaz ama, sana eşlik ediyor. Çok güzel. Çok berbat." : "Eşlik etmiyor. Yalnız mırıldanıyorsun."),
+        awk: (f) => (f.laughed ? -18 : 22),
+      },
+      { text: "“Bitkiyle iyi şanslar.”", reply: "“Sağ ol. Uzun bir yolculuktu.” Bitki hışırdıyor, katılıyormuş gibi.", awk: -10 },
+      { text: "Ayakkabılarını öv.", reply: "“Seninkilerle aynı,” diyor. Aşağı bakıyorsun. Aynı.", awk: 10 },
+    ],
+  },
+];
+const beats = () => tx(BEATS_EN, BEATS_TR);
+
 type Ending = { id: string; title: string; text: string };
 function endingFor(awk: number, f: Flags): Ending {
   if (f.allButtons)
-    return { id: "local", title: "The Local Stop", text: "The elevator stops at every single floor. You both step out at twelve, eleven minutes later. Neither of you will ever speak of this." };
+    return { id: "local", title: TITLES().local, text: tx("The elevator stops at every single floor. You both step out at twelve, eleven minutes later. Neither of you will ever speak of this.", "Asansör her katta duruyor. On ikide, on bir dakika sonra iniyorsunuz. Bundan bir daha hiç bahsetmeyeceksiniz.") };
   if (awk <= 15)
     return {
       id: "friend",
-      title: "A New Friend",
+      title: TITLES().friend,
       text: f.accounting
-        ? "At twelve they say, “See you in accounting!” You now have to learn accounting."
+        ? tx("At twelve they say, “See you in accounting!” You now have to learn accounting.", "On ikide “Muhasebede görüşürüz!” diyor. Artık muhasebe öğrenmen lazım.")
         : f.newbie
-          ? "You show them where the bathrooms are. It's the start of a beautiful friendship."
-          : "At twelve they say, “See you around.” And you will. You'll both take this elevator at exactly this time, every day, on purpose.",
+          ? tx("You show them where the bathrooms are. It's the start of a beautiful friendship.", "Ona tuvaletin yerini gösteriyorsun. Güzel bir dostluğun başlangıcı.")
+          : tx("At twelve they say, “See you around.” And you will. You'll both take this elevator at exactly this time, every day, on purpose.", "On ikide “Görüşürüz” diyor. Görüşeceksiniz de. İkiniz de her gün tam bu saatte bu asansöre bineceksiniz, bile bile."),
     };
-  if (awk <= 45) return { id: "fine", title: "Perfectly Normal", text: "The doors open. You nod. They nod. It was fine. It was totally, completely fine." };
-  if (awk <= 75) return { id: "early", title: "The Early Exit", text: "At eleven they get out, a floor early. Floor eleven is a storage room. They stay in there for a while." };
-  return { id: "stairs", title: "Legendary", text: "On the way back down, they take the stairs. All twelve floors. You both know why." };
+  if (awk <= 45) return { id: "fine", title: TITLES().fine, text: tx("The doors open. You nod. They nod. It was fine. It was totally, completely fine.", "Kapılar açılıyor. Başını sallıyorsun. O da sallıyor. Gayet iyiydi. Tamamen, kesinlikle iyiydi.") };
+  if (awk <= 75) return { id: "early", title: TITLES().early, text: tx("At eleven they get out, a floor early. Floor eleven is a storage room. They stay in there for a while.", "On birde, bir kat erken iniyor. On birinci kat bir depo. Bir süre orada kalıyor.") };
+  return { id: "stairs", title: TITLES().stairs, text: tx("On the way back down, they take the stairs. All twelve floors. You both know why.", "Aşağı inerken merdivenleri kullanıyor. On iki katın hepsini. İkiniz de nedenini biliyorsunuz.") };
 }
 const ALL_ENDINGS = ["friend", "fine", "early", "stairs", "local"];
-const TITLES: Record<string, string> = { friend: "A New Friend", fine: "Perfectly Normal", early: "The Early Exit", stairs: "Legendary", local: "The Local Stop" };
-const HINTS: Record<string, string> = {
+const TITLES = (): Record<string, string> => tx(
+  { friend: "A New Friend", fine: "Perfectly Normal", early: "The Early Exit", stairs: "Legendary", local: "The Local Stop" },
+  { friend: "Yeni Bir Arkadaş", fine: "Gayet Normal", early: "Erken Çıkış", stairs: "Efsane", local: "Her Katta Duran" },
+);
+const HINTS = (): Record<string, string> => tx<Record<string, string>>({
   friend: "Be a little warmer. Laughter helps.",
   fine: "Somewhere in the middle. Not too much, not too little.",
   early: "Get properly uncomfortable. Not legendary, just bad.",
   stairs: "Make it as awkward as humanly possible.",
   local: "There's a button you shouldn't press. Well, several.",
-};
+}, {
+  friend: "Biraz daha sıcak ol. Gülmek iyi gelir.",
+  fine: "Ortalarda bir yer. Ne çok fazla, ne çok az.",
+  early: "Gerçekten rahatsız et. Efsane değil, sadece kötü.",
+  stairs: "Olabildiğince garip yap.",
+  local: "Basmaman gereken bir tuş var. Yani, birkaç tane.",
+});
 
 const clampAwk = (v: number) => Math.max(0, Math.min(100, v));
 const mood = (awk: number) => (awk <= 20 ? "comfortable" : awk <= 45 ? "fine" : awk <= 75 ? "uneasy" : "unbearable");
-const MOOD_LABEL: Record<string, string> = { comfortable: "Comfortable", fine: "Fine", uneasy: "Uneasy", unbearable: "Unbearable" };
+const MOOD_LABEL = (): Record<string, string> => tx(
+  { comfortable: "Comfortable", fine: "Fine", uneasy: "Uneasy", unbearable: "Unbearable" },
+  { comfortable: "Rahat", fine: "İdare eder", uneasy: "Huzursuz", unbearable: "Dayanılmaz" },
+);
 
 /** The elevator, the stranger and their plant. The stranger's face follows the awkwardness. */
 function Scene({ floor, open, awk, laughing }: { floor: number; open: boolean; awk: number; laughing: boolean }) {
@@ -114,6 +185,14 @@ function Scene({ floor, open, awk, laughing }: { floor: number; open: boolean; a
   }[m];
   return (
     <svg className="elv-scene-art" viewBox="0 0 400 300" aria-hidden>
+      <defs>
+        <linearGradient id="elv-steel" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#c9ced3" />
+          <stop offset="0.35" stopColor="#eef1f3" />
+          <stop offset="0.6" stopColor="#d4d9dd" />
+          <stop offset="1" stopColor="#b9bfc5" />
+        </linearGradient>
+      </defs>
       {/* floor indicator */}
       <rect className="elv-ind" x="70" y="12" width="120" height="26" rx="3" />
       {Array.from({ length: 12 }, (_, i) => (
@@ -196,7 +275,7 @@ export default function Elevator() {
     setLeft(BEAT_SECONDS);
     setDelta(null);
     setPhase("beat");
-    if (BEATS[b].doors) {
+    if (beats()[b].doors) {
       play("ding");
       setDoors(true);
       later(() => setDoors(false), 2600);
@@ -214,10 +293,10 @@ export default function Elevator() {
     setDelta(null);
     setLaughing(false);
     setPhase("reply");
-    setReply("Floor 1. You step in. The doors close behind you.");
+    setReply(tx("Floor 1. You step in. The doors close behind you.", "1. kat. İçeri giriyorsun. Kapılar arkandan kapanıyor."));
     play("tap");
     setDoors(false);
-    later(() => rideTo(BEATS[0].floor, () => openBeat(0)), 600);
+    later(() => rideTo(beats()[0].floor, () => openBeat(0)), 600);
   };
 
   const choose = useCallback((c: Choice) => {
@@ -231,13 +310,13 @@ export default function Elevator() {
     setPhase("reply");
     setDoors(false);
     play(d < 0 ? "success" : d >= 15 ? "thud" : "blip");
-    if (c.set === "laughed" || (f.laughed && c.text === "Hum along.")) {
+    if (c.set === "laughed" || (f.laughed && c.hum)) {
       setLaughing(true);
       later(() => setLaughing(false), 2400);
     }
     const nb = beat + 1;
     later(() => {
-      if (nb < BEATS.length) rideTo(BEATS[nb].floor, () => openBeat(nb));
+      if (nb < beats().length) rideTo(beats()[nb].floor, () => openBeat(nb));
       else
         rideTo(12, () => {
           const e = endingFor(nextAwk, f);
@@ -259,7 +338,7 @@ export default function Elevator() {
     return () => window.clearInterval(id);
   }, [phase, beat]);
   useEffect(() => {
-    if (phase === "beat" && left <= 0) choose(SILENCE);
+    if (phase === "beat" && left <= 0) choose(silence());
   }, [left, phase, choose]);
 
   // keyboard: 1/2/3 (or A/B/C) to answer
@@ -269,7 +348,7 @@ export default function Elevator() {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = "123abc".indexOf(e.key.toLowerCase());
       if (k < 0) return;
-      const c = BEATS[beat].choices[k % 3];
+      const c = beats()[beat].choices[k % 3];
       if (c) { e.preventDefault(); choose(c); }
     };
     window.addEventListener("keydown", onKey);
@@ -281,7 +360,7 @@ export default function Elevator() {
     timeouts.current.forEach((t) => window.clearTimeout(t));
   }, []);
 
-  const b = BEATS[beat];
+  const b = beats()[beat];
   const m = mood(awk);
   const unfound = ALL_ENDINGS.find((id) => !found.includes(id));
 
@@ -290,7 +369,7 @@ export default function Elevator() {
       <div className="elv-stage">
         <div className="elv-visual">
           <Scene floor={floor} open={phase === "lobby" || doors} awk={awk} laughing={laughing} />
-          <div className="elv-floor" aria-label={`Floor ${floor}`}>
+          <div className="elv-floor" aria-label={tx(`Floor ${floor}`, `${floor}. kat`)}>
             <span className="elv-arrow" aria-hidden>{phase === "end" || phase === "lobby" ? "■" : "▲"}</span>
             <span key={floor} className="elv-num mono">{String(floor).padStart(2, "0")}</span>
           </div>
@@ -299,8 +378,8 @@ export default function Elevator() {
         <div className="elv-side">
           <div className="elv-meter">
             <div className="elv-meter-label mono">
-              <span>Awkwardness</span>
-              <span>{MOOD_LABEL[m]} · {Math.round(awk)}</span>
+              <span>{tx("Awkwardness", "Gariplik")}</span>
+              <span>{MOOD_LABEL()[m]} · {Math.round(awk)}</span>
             </div>
             <div className={`elv-meter-track mood-${m}`} aria-hidden>
               <i style={{ transform: `scaleX(${awk / 100})` }} />
@@ -308,7 +387,7 @@ export default function Elevator() {
             </div>
             {delta !== null && (
               <p key={`${beat}-${delta}`} className={`elv-delta mono ${delta < 0 ? "is-down" : delta > 0 ? "is-up" : ""}`}>
-                {delta === 0 ? "No change" : delta < 0 ? `▼ ${-delta} less awkward` : `▲ ${delta} more awkward`}
+                {delta === 0 ? tx("No change", "Değişmedi") : delta < 0 ? tx(`▼ ${-delta} less awkward`, `▼ ${-delta} daha az garip`) : tx(`▲ ${delta} more awkward`, `▲ ${delta} daha garip`)}
               </p>
             )}
           </div>
@@ -316,15 +395,15 @@ export default function Elevator() {
           <div className="elv-dialogue">
             {phase === "lobby" && (
               <>
-                <p className="elv-text">You're in a lobby. The elevator arrives with a soft ding. Someone is already inside, holding a plant that is frankly too big for an elevator.</p>
-                <button type="button" className="button button-lg" onClick={enter}>Step in <span className="arrow" aria-hidden>→</span></button>
+                <p className="elv-text">{tx("You're in a lobby. The elevator arrives with a soft ding. Someone is already inside, holding a plant that is frankly too big for an elevator.", "Bir binanın girişindesin. Asansör hafif bir “dın” sesiyle geliyor. İçeride biri var, açıkçası bir asansör için fazla büyük bir bitki tutuyor.")}</p>
+                <button type="button" className="button button-lg" onClick={enter}>{tx("Step in", "İçeri gir")} <span className="arrow" aria-hidden>→</span></button>
               </>
             )}
 
             {phase === "beat" && (
               <>
                 <p key={`s${beat}`} className="elv-text">{b.scene}</p>
-                <div className="elv-choices" role="group" aria-label="What do you say?">
+                <div className="elv-choices" role="group" aria-label={tx("What do you say?", "Ne diyorsun?")}>
                   {b.choices.map((c, k) => (
                     <button key={k} ref={k === 0 ? firstChoice : undefined} type="button" className="elv-choice" onClick={() => choose(c)}>
                       <kbd className="mono" aria-hidden>{k + 1}</kbd>
@@ -334,7 +413,7 @@ export default function Elevator() {
                 </div>
                 <div className={`elv-silence ${left < 3.5 ? "is-low" : ""}`}>
                   <div className="elv-silence-track" aria-hidden><i style={{ transform: `scaleX(${left / BEAT_SECONDS})` }} /></div>
-                  <span className="mono">You'll say nothing in {Math.ceil(left)}s</span>
+                  <span className="mono">{tx(`You'll say nothing in ${Math.ceil(left)}s`, `${Math.ceil(left)} sn içinde sessiz kalacaksın`)}</span>
                 </div>
               </>
             )}
@@ -344,24 +423,24 @@ export default function Elevator() {
             {phase === "end" && ending && (
               <Result
                 slug="elevator"
-                eyebrow="Floor 12 · Ending"
+                eyebrow={tx("Floor 12 · Ending", "12. kat · Son")}
                 title={ending.title}
-                stat={{ value: String(Math.round(awk)), label: "awkwardness" }}
+                stat={{ value: String(Math.round(awk)), label: tx("awkwardness", "gariplik") }}
                 onReplay={enter}
-                replayLabel="Ride again"
-                share={`Doodad · Elevator: I got the ending “${ending.title}” (${found.length}/${ALL_ENDINGS.length} found).`}
+                replayLabel={tx("Ride again", "Yine bin")}
+                share={tx(`Doodad · Elevator: I got the ending “${ending.title}” (${found.length}/${ALL_ENDINGS.length} found).`, `Doodad · Asansör: “${ending.title}” sonunu buldum (${found.length}/${ALL_ENDINGS.length}).`)}
               >
                 <p className="elv-text">{ending.text}</p>
                 <div className="elv-found">
-                  <p className="mono">Endings found {found.length} of {ALL_ENDINGS.length}</p>
+                  <p className="mono">{tx(`Endings found ${found.length} of ${ALL_ENDINGS.length}`, `Bulunan sonlar: ${found.length} / ${ALL_ENDINGS.length}`)}</p>
                   <ul>
                     {ALL_ENDINGS.map((id) => (
                       <li key={id} className={`${found.includes(id) ? "is-found" : ""} ${id === ending.id ? "is-now" : ""}`}>
-                        {found.includes(id) ? TITLES[id] : "???"}
+                        {found.includes(id) ? TITLES()[id] : "???"}
                       </li>
                     ))}
                   </ul>
-                  {unfound && <p className="elv-hint mono">Hint for one you haven't found: {HINTS[unfound]}</p>}
+                  {unfound && <p className="elv-hint mono">{tx("Hint for one you haven't found:", "Bulmadığın bir son için ipucu:")} {HINTS()[unfound]}</p>}
                 </div>
               </Result>
             )}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { play } from "../lib/sound";
+import { tx } from "../lib/i18n";
 
 /** Copies a short plain-text result to the clipboard. */
 export default function ShareButton({ text }: { text: string }) {
@@ -22,7 +23,7 @@ export default function ShareButton({ text }: { text: string }) {
 
   return (
     <button type="button" className="button button-ghost" onClick={copy}>
-      <span aria-live="polite">{state === "copied" ? "Copied to clipboard" : state === "failed" ? "Couldn't copy" : "Copy result"}</span>
+      <span aria-live="polite">{state === "copied" ? tx("Copied to clipboard", "Panoya kopyalandı") : state === "failed" ? tx("Couldn't copy", "Kopyalanamadı") : tx("Copy result", "Sonucu kopyala")}</span>
     </button>
   );
 }

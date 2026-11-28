@@ -4,6 +4,7 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { prefersReducedMotion } from "../../hooks/useReducedMotion";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { tx } from "../../lib/i18n";
 
 export const STATS_KEY = "raindrop-race:stats";
 const NAMES = ["A", "B", "C", "D", "E"];
@@ -13,7 +14,7 @@ type LayoutName = keyof typeof LAYOUTS;
 type Drop = { x: number; y: number; vy: number; mass: number; stuck: number; phase: number; trail: number[]; place: number; finishedAt: number };
 type Stats = { races: number; wins: number };
 
-const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+const ordinal = (n: number) => tx(`${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`, `${n}.`);
 
 export default function RaindropRace() {
   const wrap = useRef<HTMLDivElement>(null);
@@ -22,7 +23,7 @@ export default function RaindropRace() {
   const [layout, setLayout] = useState<LayoutName>("wide");
   const [phase, setPhase] = useState<"pick" | "race" | "done">("pick");
   const [pick, setPick] = useState<number | null>(null);
-  const [call, setCall] = useState("Pick a raindrop. Any raindrop.");
+  const [call, setCall] = useState(() => tx("Pick a raindrop. Any raindrop.", "Bir damla seç. Herhangi birini."));
   const [place, setPlace] = useState(0);
   const api = useRef<{ start: (p: number) => void; reset: () => void }>({ start: () => {}, reset: () => {} });
   const statsRef = useRef(stats);
@@ -122,7 +123,7 @@ export default function RaindropRace() {
           d.vy += (70 * d.mass - d.vy * 0.9) * dt;
           if (Math.random() < 0.55 * dt) {
             d.stuck = 0.25 + Math.random() * 0.9;
-            if (now - lastCall > 900) say(i === mine ? `Oh no. ${NAMES[i]} is stuck.` : `${NAMES[i]} has stalled on the glass.`, now);
+            if (now - lastCall > 900) say(i === mine ? tx(`Oh no. ${NAMES[i]} is stuck.`, `Eyvah. ${NAMES[i]} takıldı.`) : tx(`${NAMES[i]} has stalled on the glass.`, `${NAMES[i]} camda durakladı.`), now);
           }
         }
         d.y += d.vy * dt;
@@ -157,11 +158,11 @@ export default function RaindropRace() {
       if (!finished && leader !== lastLeader && now - lastCall > 1300) {
         lastLeader = leader;
         const gap = drops[order[0][0]].y - drops[order[1][0]].y;
-        say(gap < 12 ? `${NAMES[order[0][0]]} and ${NAMES[order[1][0]]}, neck and neck!` : leader === mine ? `Your drop, ${NAMES[leader]}, takes the lead!` : `${NAMES[leader]} takes the lead.`, now);
+        say(gap < 12 ? tx(`${NAMES[order[0][0]]} and ${NAMES[order[1][0]]}, neck and neck!`, `${NAMES[order[0][0]]} ve ${NAMES[order[1][0]]} başa baş!`) : leader === mine ? tx(`Your drop, ${NAMES[leader]}, takes the lead!`, `Senin damlan ${NAMES[leader]} öne geçti!`) : tx(`${NAMES[leader]} takes the lead.`, `${NAMES[leader]} öne geçti.`), now);
         play("tick");
       }
       const lead = drops[leader];
-      if (!finished && lead.y > START + (FINISH - START) * 0.8 && now - lastCall > 1500) say("Final stretch!", now);
+      if (!finished && lead.y > START + (FINISH - START) * 0.8 && now - lastCall > 1500) say(tx("Final stretch!", "Son düzlük!"), now);
       // end a few seconds after the winner (or when all are home)
       if (finished && (finished === drops.length || now - winnerAt > 2500)) {
         let p = finished;
@@ -190,7 +191,7 @@ export default function RaindropRace() {
       ctx.fillStyle = c.muted;
       ctx.font = "500 11px 'JetBrains Mono', monospace";
       ctx.textAlign = "right";
-      ctx.fillText("FINISH", W - 12, FINISH + 26);
+      ctx.fillText(tx("FINISH", "BİTİŞ"), W - 12, FINISH + 26);
       // little beads of water
       for (const b of beads) {
         ctx.fillStyle = "rgba(255,255,255,0.18)";
@@ -273,7 +274,7 @@ export default function RaindropRace() {
     if (phase !== "pick") return;
     setPick(i);
     setPhase("race");
-    setCall(`You picked ${NAMES[i]}. And they're off!`);
+    setCall(tx(`You picked ${NAMES[i]}. And they're off!`, `${NAMES[i]} damlasını seçtin. Ve başladılar!`));
     api.current.start(i);
   };
 
@@ -294,41 +295,42 @@ export default function RaindropRace() {
   const again = () => {
     api.current.reset();
     setPick(null);
-    setCall("Pick a raindrop. Any raindrop.");
+    setCall(tx("Pick a raindrop. Any raindrop.", "Bir damla seç. Herhangi birini."));
     setPhase("pick");
   };
 
   return (
     <div className={`rr is-${layout}`} ref={wrap}>
-      <canvas ref={canvas} className={`rr-canvas is-${layout}`} role="img" aria-label="Five raindrops on a window, racing down the glass." />
+      <canvas ref={canvas} className={`rr-canvas is-${layout}`} role="img" aria-label={tx("Five raindrops on a window, racing down the glass.", "Bir pencerede, camdan aşağı yarışan beş yağmur damlası.")} />
       {phase === "done" && pick !== null ? (
         <div className="rr-result">
           <Result
             slug="raindrop-race"
-            eyebrow={`You picked ${NAMES[pick]}`}
-            title={place === 1 ? "Your drop won!" : place === 5 ? "Your drop came last." : `Your drop came ${ordinal(place)}.`}
-            stat={{ value: ordinal(place), label: "place" }}
+            eyebrow={tx(`You picked ${NAMES[pick]}`, `Seçtiğin: ${NAMES[pick]}`)}
+            title={place === 1 ? tx("Your drop won!", "Damlan kazandı!") : place === 5 ? tx("Your drop came last.", "Damlan sonuncu oldu.") : tx(`Your drop came ${ordinal(place)}.`, `Damlan ${ordinal(place)} oldu.`)}
+            stat={{ value: ordinal(place), label: tx("place", "sıra") }}
             onReplay={again}
-            replayLabel="Race again"
-            share={`Doodad · Raindrop Race: my drop came ${ordinal(place)}. Lifetime record: ${stats.wins} wins from ${stats.races} races.`}
+            replayLabel={tx("Race again", "Tekrar yarıştır")}
+            share={tx(`Doodad · Raindrop Race: my drop came ${ordinal(place)}. Lifetime record: ${stats.wins} wins from ${stats.races} races.`, `Doodad · Damla Yarışı: damlam ${ordinal(place)} oldu. Toplam: ${stats.races} yarışta ${stats.wins} galibiyet.`)}
           >
             <p className="lede">
-              {place === 1 ? "Pure skill, obviously." : "It's entirely luck. That's what makes losing so personal."} You've won {stats.wins} of {stats.races} {stats.races === 1 ? "race" : "races"}
-              {stats.races >= 5 ? `, about ${Math.round((stats.wins / stats.races) * 100)}% (luck alone would give you 20%)` : ""}.
+              {place === 1 ? tx("Pure skill, obviously.", "Tamamen yetenek, belli.") : tx("It's entirely luck. That's what makes losing so personal.", "Tamamen şans. Kaybetmeyi bu kadar kişisel yapan da bu.")}{" "}
+              {tx(`You've won ${stats.wins} of ${stats.races} ${stats.races === 1 ? "race" : "races"}`, `${stats.races} yarışın ${stats.wins} tanesini kazandın`)}
+              {stats.races >= 5 ? tx(`, about ${Math.round((stats.wins / stats.races) * 100)}% (luck alone would give you 20%)`, `, yaklaşık %${Math.round((stats.wins / stats.races) * 100)} (sadece şansla %20 olurdu)`) : ""}.
             </p>
           </Result>
         </div>
       ) : (
         <>
           <p className="rr-call" aria-live="polite">{call}</p>
-          <div className="rr-picks" role="group" aria-label="Pick a raindrop">
+          <div className="rr-picks" role="group" aria-label={tx("Pick a raindrop", "Bir damla seç")}>
             {NAMES.map((n, i) => (
               <button key={n} type="button" className={`rr-pick ${pick === i ? "is-on" : ""}`} onClick={() => choose(i)} disabled={phase !== "pick"} aria-pressed={pick === i}>
                 <span className="mono">{n}</span>
               </button>
             ))}
           </div>
-          <p className="game-note mono">{phase === "pick" ? "Click a drop, or press A–E." : `Record: ${stats.wins} wins from ${stats.races} races`}</p>
+          <p className="game-note mono">{phase === "pick" ? tx("Click a drop, or press A–E.", "Bir damlaya tıkla ya da A–E tuşlarına bas.") : tx(`Record: ${stats.wins} wins from ${stats.races} races`, `Kayıt: ${stats.races} yarışta ${stats.wins} galibiyet`)}</p>
         </>
       )}
     </div>
