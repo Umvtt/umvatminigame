@@ -19,7 +19,7 @@ export default function SurpriseButton({ exclude, className = "button button-gho
     if (!pool.length) return;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     if (prefersReducedMotion()) {
-      navigate(`/play/${pick.slug}`);
+      navigate(`/play/${pick.slug}`, { viewTransition: true });
       return;
     }
     // a quick slot-machine shuffle that slows down and lands on the pick
@@ -31,7 +31,7 @@ export default function SurpriseButton({ exclude, className = "button button-gho
         play(i === delays.length - 1 ? "success" : "tick");
       }, d));
     });
-    timers.current.push(window.setTimeout(() => navigate(`/play/${pick.slug}`), 820));
+    timers.current.push(window.setTimeout(() => navigate(`/play/${pick.slug}`, { viewTransition: true }), 820));
   };
 
   return (

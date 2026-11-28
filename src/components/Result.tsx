@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { usePlayed } from "../lib/progress";
+import { suggestNext } from "../util";
 import ShareButton from "./ShareButton";
 
 /**
  * The shared end-of-game panel: what happened, the important number, and what to do next
- * (play again or copy the result). The "Up next" card below every game suggests another one.
+ * (play again, copy the result, or move on to another game).
  */
 export default function Result({
   slug, eyebrow, title, stat, children, onReplay, replayLabel = "Play again", share,
@@ -18,6 +21,8 @@ export default function Result({
   replayLabel?: string;
   share?: string;
 }) {
+  const played = usePlayed();
+  const next = suggestNext(slug, played);
   return (
     <section className="result" aria-live="polite" data-game={slug}>
       <div className="result-head">
@@ -38,6 +43,12 @@ export default function Result({
           {replayLabel} <span className="arrow" aria-hidden>↻</span>
         </button>
         {share && <ShareButton text={share} />}
+        {next && (
+          <Link to={`/play/${next.slug}`} viewTransition className={`next-link accent-${next.accent}`}>
+            <span className="mono">{played[next.slug] ? "Try next" : "Not played yet"}</span>
+            <span className="next-title">{next.title} <span className="arrow" aria-hidden>→</span></span>
+          </Link>
+        )}
       </div>
     </section>
   );

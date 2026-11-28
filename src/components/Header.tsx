@@ -7,7 +7,7 @@ export default function Header() {
   return (
     <header className="site-header">
       <div className="wrap header-inner">
-        <Link to="/" className="brand" aria-label={`${SITE.name}, all games`}>
+        <Link to="/" viewTransition className="brand" aria-label={`${SITE.name}, all games`}>
           <Mark />
           <span>{SITE.name}</span>
         </Link>

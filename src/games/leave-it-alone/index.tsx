@@ -100,12 +100,14 @@ export default function LeaveItAlone() {
   grownRef.current = grown;
   const lastStage = useRef(stageIndex(grown));
   const counted = useRef(false);
+  // the plant only starts paying attention once you press Start (or if play already began)
+  const started = useRef(document.documentElement.dataset.playing !== "0");
 
   useEffect(() => {
     let lastHush = 0;
     const disturb = () => {
       const now = performance.now();
-      if (now - mountedAt.current < GRACE_MS) return;
+      if (!started.current || now - mountedAt.current < GRACE_MS) return;
       settledAt.current = now + SETTLE_MS;
       setStreak(0);
       if (now - lastHush > 900) {
@@ -123,11 +125,20 @@ export default function LeaveItAlone() {
     area.addEventListener("pointermove", onAreaMove, { passive: true });
     const anywhere = ["pointerdown", "keydown", "wheel", "scroll", "touchstart"] as const;
     for (const ev of anywhere) window.addEventListener(ev, disturb, { passive: true });
+    const onStart = () => {
+      started.current = true;
+      mountedAt.current = performance.now(); // ignore the click that started it
+      settledAt.current = performance.now() + GRACE_MS;
+      setHush("Okay. Now leave it alone.");
+    };
+    const onPause = () => { started.current = false; };
+    window.addEventListener("doodad:start", onStart);
+    window.addEventListener("doodad:pause", onPause);
     const onVis = () => setVisible(document.visibilityState === "visible");
     document.addEventListener("visibilitychange", onVis);
 
     const id = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
+      if (!started.current || document.visibilityState !== "visible") return;
       if (performance.now() < settledAt.current) return;
       setGrown((g) => g + 0.25);
       setStreak((s) => s + 0.25);
@@ -139,6 +150,8 @@ export default function LeaveItAlone() {
 
     return () => {
       area.removeEventListener("pointermove", onAreaMove);
+      window.removeEventListener("doodad:start", onStart);
+      window.removeEventListener("doodad:pause", onPause);
       for (const ev of anywhere) window.removeEventListener(ev, disturb);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pagehide", onLeave);
