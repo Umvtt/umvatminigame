@@ -6,6 +6,15 @@ import { getGame } from "../games/registry";
 import { SITE } from "../site";
 import NotFound from "./NotFound";
 
+function Loading() {
+  return (
+    <div className="loader" role="status">
+      <span className="loader-dots" aria-hidden><i /><i /><i /></span>
+      <span className="mono">Setting up</span>
+    </div>
+  );
+}
+
 export default function Play() {
   const { slug = "" } = useParams();
   const game = getGame(slug);
@@ -18,9 +27,9 @@ export default function Play() {
   if (!game) return <NotFound message="There's no game at this address." />;
 
   return (
-    <GameFrame game={game}>
+    <GameFrame key={game.slug} game={game}>
       {Component ? (
-        <Suspense fallback={<div className="loader mono" aria-label="Loading">Loading</div>}>
+        <Suspense fallback={<Loading />}>
           <Component />
         </Suspense>
       ) : (
@@ -28,7 +37,7 @@ export default function Play() {
           <div className="soon-art"><Art name={game.art} /></div>
           <div>
             <p className="eyebrow mono">Not done yet</p>
-            <p className="lede">This one is still being made. It'll show up on the main page when it's playable.</p>
+            <p className="lede">This one is still being made. It'll show up with the others when it's playable.</p>
             <Link to="/" className="button">All games <span className="arrow" aria-hidden>→</span></Link>
           </div>
         </div>

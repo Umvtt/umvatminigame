@@ -21,7 +21,10 @@ npm run preview  # serve the production build
 It's then live at `/play/<slug>`, lazy-loaded in its own chunk. Entries without a
 `component` show as "Coming soon" cards.
 
-Use `useLocalStorage` (`src/hooks`) for high scores. Rename the site in `src/site.ts`.
+Use `useLocalStorage` (`src/hooks`) for high scores, `markPlayed(slug)` (`src/lib/progress.ts`) when a round
+finishes, `play("success")` (`src/lib/sound.ts`) for optional sound effects, and the shared `<Result>`
+component for the end-of-game panel. Each game gets an accent colour, how-to steps and a `record`
+summary in the registry. Rename the site in `src/site.ts`.
 
 ## Deploying
 

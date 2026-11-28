@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { prefersReducedMotion } from "../../hooks/useReducedMotion";
+import { markPlayed } from "../../lib/progress";
+import { play } from "../../lib/sound";
 
 const ROUNDS = 8;
 const FLASH_MS = 1200;
+const LEAD_MS = 750;
 const VW = 640;
 const VH = 360;
 
 type Round = { n: number; dots: [number, number, number][]; guess?: number };
+type Phase = "intro" | "lead" | "show" | "guess" | "reveal" | "done";
 
 /** One count from each range, plus a few extra, in random order. */
 function makeCounts(): number[] {
@@ -31,13 +37,23 @@ function scatter(n: number): [number, number, number][] {
       if (d > bestD) { bestD = d; best = [x, y]; }
       if (d >= minGap) break;
     }
-    out.push([best[0], best[1], 2.2 + Math.random() * 2.2]);
+    out.push([best[0], best[1], 2.4 + Math.random() * 2.2]);
   }
   return out;
 }
 
-const pct = (r: number) => `${r >= 0 ? "+" : "−"}${Math.round(Math.abs(r) * 100)}%`;
 const ratio = (r: Round) => (r.guess ?? 0) / r.n - 1;
+const pct = (r: number) => `${Math.round(Math.abs(r) * 100)}%`;
+
+/** How close a guess was, in words (never just a colour). */
+function verdict(r: number) {
+  const a = Math.abs(r);
+  if (a < 0.05) return { word: "Spot on", tone: "great" };
+  if (a < 0.15) return { word: "Very close", tone: "good" };
+  if (a < 0.35) return { word: "In the ballpark", tone: "ok" };
+  return { word: "Way off", tone: "off" };
+}
+const direction = (r: number) => (Math.abs(r) < 0.005 ? "exactly right" : r < 0 ? "too low" : "too high");
 
 function summary(rounds: Round[]) {
   const logs = rounds.map((r) => Math.log((r.guess ?? 1) / r.n));
@@ -52,35 +68,60 @@ function summary(rounds: Round[]) {
 }
 
 const describe = (b: number) =>
-  Math.abs(b) < 0.06 ? "almost exactly right" : b < 0 ? `${Math.round(-b * 100)}% too low` : `${Math.round(b * 100)}% too high`;
+  Math.abs(b) < 0.06 ? "almost exactly right" : b < 0 ? `about ${Math.round(-b * 100)}% too low` : `about ${Math.round(b * 100)}% too high`;
+
+/** Counts up to n quickly (instantly with reduced motion). */
+function useCountUp(n: number, run: boolean) {
+  const [v, setV] = useState(run ? 0 : n);
+  useEffect(() => {
+    if (!run || prefersReducedMotion()) { setV(n); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / 650);
+      setV(Math.round(n * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [n, run]);
+  return v;
+}
 
 function Chart({ rounds }: { rounds: Round[] }) {
   // log-log plot of guess vs actual, with the "perfect" diagonal
   const lo = Math.log(4), hi = Math.log(700);
-  const sx = (v: number) => 40 + ((Math.log(v) - lo) / (hi - lo)) * 520;
-  const sy = (v: number) => 300 - ((Math.log(Math.max(4, Math.min(700, v))) - lo) / (hi - lo)) * 270;
+  const sx = (v: number) => 44 + ((Math.log(v) - lo) / (hi - lo)) * 516;
+  const sy = (v: number) => 296 - ((Math.log(Math.max(4, Math.min(700, v))) - lo) / (hi - lo)) * 266;
   const ticks = [5, 10, 25, 50, 100, 250, 500];
   return (
-    <svg className="bp-chart" viewBox="0 0 580 340" role="img" aria-label="Your guesses plotted against the real counts">
-      {ticks.map((t) => (
-        <g key={t}>
-          <line className="grid" x1={sx(t)} x2={sx(t)} y1={30} y2={300} />
-          <line className="grid" x1={40} x2={560} y1={sy(t)} y2={sy(t)} />
-          <text className="tick" x={sx(t)} y={320} textAnchor="middle">{t}</text>
-          <text className="tick" x={32} y={sy(t) + 3} textAnchor="end">{t}</text>
-        </g>
-      ))}
-      <line className="ideal" x1={sx(4)} y1={sy(4)} x2={sx(700)} y2={sy(700)} />
-      <text className="tick" x={sx(420)} y={sy(520) - 8} textAnchor="middle">perfect</text>
-      {rounds.map((r, i) => (
-        <g key={i}>
-          <line className="miss" x1={sx(r.n)} y1={sy(r.n)} x2={sx(r.n)} y2={sy(r.guess ?? r.n)} />
-          <circle className="pt" cx={sx(r.n)} cy={sy(r.guess ?? r.n)} r="4.5" style={{ animationDelay: `${0.2 + i * 0.08}s` }} />
-        </g>
-      ))}
-      <text className="axis" x={300} y={338} textAnchor="middle">actual</text>
-      <text className="axis" x={10} y={18}>your guess</text>
-    </svg>
+    <figure className="bp-figure">
+      <svg className="bp-chart" viewBox="0 0 580 336" role="img" aria-label="Chart of your guesses against the real counts. Points above the dashed line were guesses that were too high, points below were too low.">
+        <path className="zone-high" d={`M${sx(4)} ${sy(4)} L${sx(700)} ${sy(700)} L${sx(4)} ${sy(700)} Z`} />
+        {ticks.map((t) => (
+          <g key={t}>
+            <line className="grid" x1={sx(t)} x2={sx(t)} y1={30} y2={296} />
+            <line className="grid" x1={44} x2={560} y1={sy(t)} y2={sy(t)} />
+            <text className="tick" x={sx(t)} y={314} textAnchor="middle">{t}</text>
+            <text className="tick" x={36} y={sy(t) + 3} textAnchor="end">{t}</text>
+          </g>
+        ))}
+        <line className="ideal" x1={sx(4)} y1={sy(4)} x2={sx(700)} y2={sy(700)} />
+        <text className="zone-label" x={sx(6)} y={sy(260)}>guessed too high</text>
+        <text className="zone-label" x={sx(120)} y={sy(9)}>guessed too low</text>
+        {rounds.map((r, i) => (
+          <g key={i} className="bp-point" style={{ animationDelay: `${0.15 + i * 0.07}s` }}>
+            <line className="miss" x1={sx(r.n)} y1={sy(r.n)} x2={sx(r.n)} y2={sy(r.guess ?? r.n)} />
+            <circle className="pt" cx={sx(r.n)} cy={sy(r.guess ?? r.n)} r="5" />
+          </g>
+        ))}
+        <text className="axis" x={302} y={334} textAnchor="middle">real number of dots</text>
+        <text className="axis" x={8} y={16}>your guess</text>
+      </svg>
+      <figcaption className="mono">
+        Each point is one round. On the dashed line means you were exactly right; the further a point sits from it, the bigger the miss.
+      </figcaption>
+    </figure>
   );
 }
 
@@ -88,8 +129,9 @@ export default function Ballpark() {
   const [best, setBest] = useLocalStorage<number | null>("ballpark:best-error", null);
   const [rounds, setRounds] = useState<Round[]>([]);
   const [i, setI] = useState(0);
-  const [phase, setPhase] = useState<"intro" | "show" | "guess" | "reveal" | "done">("intro");
+  const [phase, setPhase] = useState<Phase>("intro");
   const [value, setValue] = useState("");
+  const [newBest, setNewBest] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const nextBtn = useRef<HTMLButtonElement>(null);
 
@@ -97,24 +139,35 @@ export default function Ballpark() {
     setRounds(makeCounts().map((n) => ({ n, dots: scatter(n) })));
     setI(0);
     setValue("");
-    setPhase("show");
+    setNewBest(false);
+    setPhase("lead");
+    play("tap");
   };
 
+  // lead-in -> flash -> guess
   useEffect(() => {
+    if (phase === "lead") {
+      const t = window.setTimeout(() => setPhase("show"), prefersReducedMotion() ? 250 : LEAD_MS);
+      return () => window.clearTimeout(t);
+    }
     if (phase === "show") {
+      play("blip");
       const t = window.setTimeout(() => setPhase("guess"), FLASH_MS);
       return () => window.clearTimeout(t);
     }
-    if (phase === "guess") input.current?.focus();
-    if (phase === "reveal") nextBtn.current?.focus();
+    if (phase === "guess") input.current?.focus({ preventScroll: true });
+    if (phase === "reveal") nextBtn.current?.focus({ preventScroll: true });
   }, [phase, i]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const g = Math.round(Number(value));
     if (!g || g < 1) return;
-    setRounds((rs) => rs.map((r, k) => (k === i ? { ...r, guess: g } : r)));
+    const r = g / rounds[i].n - 1;
+    setRounds((rs) => rs.map((x, k) => (k === i ? { ...x, guess: g } : x)));
     setPhase("reveal");
+    play("reveal");
+    if (Math.abs(r) < 0.15) window.setTimeout(() => play("success"), 650);
   };
 
   const next = () => {
@@ -124,80 +177,142 @@ export default function Ballpark() {
     }
     setI(i + 1);
     setValue("");
-    setPhase("show");
+    setPhase("lead");
   };
 
   const result = useMemo(() => (phase === "done" ? summary(rounds) : null), [phase, rounds]);
   useEffect(() => {
-    if (result && (best === null || result.err < best)) setBest(result.err);
-  }, [result, best, setBest]);
+    if (!result) return;
+    markPlayed("ballpark");
+    play("chord");
+    if (best === null || result.err < best) {
+      setBest(result.err);
+      setNewBest(best !== null);
+    }
+  }, [result]);
 
   const r = rounds[i];
+  const counted = useCountUp(r?.n ?? 0, phase === "reveal");
 
   if (phase === "intro") {
     return (
-      <div className="bp bp-intro">
-        <p className="lede">A cloud of dots will appear for just over a second. Don't count them. Just say how many you think there were.</p>
-        <p className="mono bp-sub">{ROUNDS} rounds · about two minutes{best !== null ? ` · your best: within ${Math.round(best * 100)}%` : ""}</p>
-        <button type="button" className="button" onClick={begin}>Start <span className="arrow" aria-hidden>→</span></button>
+      <div className="bp-intro">
+        <div className="bp-intro-demo" aria-hidden>
+          {Array.from({ length: 23 }, (_, k) => (
+            <i key={k} style={{ left: `${((k * 0.618034 + 0.13) % 1) * 90 + 4}%`, top: `${((k * 0.7548777 + 0.41) % 1) * 80 + 8}%`, animationDelay: `${k * 0.04}s` }} />
+          ))}
+        </div>
+        <div>
+          <p className="lede">Dots flash up for just over a second. Don't try to count them. Just say how many you think you saw.</p>
+          <p className="mono bp-sub">{ROUNDS} rounds · about two minutes{best !== null ? ` · your best: typically within ${Math.round(best * 100)}%` : ""}</p>
+          <button type="button" className="button button-lg" onClick={begin}>Start <span className="arrow" aria-hidden>→</span></button>
+        </div>
       </div>
     );
   }
 
   if (phase === "done" && result) {
+    const share = `Doodad · Ballpark: I guess ${describe(result.bias)} and typically miss by ${Math.round(result.err * 100)}%.`;
     return (
-      <div className="bp bp-done">
-        <p className="eyebrow mono">Your ballpark</p>
-        <h2 className="bp-headline">
-          On average you guess <em>{describe(result.bias)}</em>.
-        </h2>
+      <Result
+        slug="ballpark"
+        eyebrow={newBest ? "Your ballpark · new best" : "Your ballpark"}
+        title={<>You guess <em>{describe(result.bias)}</em>.</>}
+        stat={{ value: `±${Math.round(result.err * 100)}%`, label: "typical miss" }}
+        onReplay={begin}
+        share={share}
+      >
         <p className="lede">
-          {result.small !== null && result.large !== null
-            ? <>With small groups (under 50) you were {describe(result.small)}; with big ones, {describe(result.large)}. </>
-            : null}
-          Typically your guesses landed within {Math.round(result.err * 100)}% of the real number.
-          {result.large !== null && result.large < -0.12 ? " Most people undercount big crowds, so you're in good company." : ""}
+          {result.small !== null && result.large !== null && (
+            <>With small groups (under 50) you were {describe(result.small)}; with big ones, {describe(result.large)}. </>
+          )}
+          {result.large !== null && result.large < -0.12 ? "Most people undercount big crowds, so you're in good company." : "Most people are better with small groups than big ones."}
         </p>
         <Chart rounds={rounds} />
-        <ol className="bp-list mono">
-          {rounds.map((x, k) => (
-            <li key={k}><span>{x.n} dots</span><span>you said {x.guess}</span><span className={Math.abs(ratio(x)) < 0.1 ? "good" : ""}>{pct(ratio(x))}</span></li>
-          ))}
-        </ol>
-        <button type="button" className="button" onClick={begin}>Play again <span className="arrow" aria-hidden>→</span></button>
-      </div>
+        <table className="bp-table mono">
+          <thead>
+            <tr><th scope="col">Round</th><th scope="col">Dots</th><th scope="col">You said</th><th scope="col">Off by</th></tr>
+          </thead>
+          <tbody>
+            {rounds.map((x, k) => {
+              const v = verdict(ratio(x));
+              return (
+                <tr key={k}>
+                  <td>{k + 1}</td>
+                  <td>{x.n}</td>
+                  <td>{x.guess}</td>
+                  <td className={`tone-${v.tone}`}>{pct(ratio(x))} {direction(ratio(x)) === "too low" ? "↓ low" : direction(ratio(x)) === "too high" ? "↑ high" : "exact"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Result>
     );
   }
 
+  const rr = r && r.guess !== undefined ? ratio(r) : 0;
+  const v = verdict(rr);
+  const max = r ? Math.max(r.n, r.guess ?? 0) : 1;
+
   return (
     <div className="bp">
-      <div className="bp-head mono">
-        <span>Round {i + 1} / {ROUNDS}</span>
-        <span>{phase === "show" ? "Look" : phase === "guess" ? "How many?" : "Result"}</span>
+      <div className="bp-head">
+        <ol className="bp-pips" aria-label={`Round ${i + 1} of ${ROUNDS}`}>
+          {Array.from({ length: ROUNDS }, (_, k) => (
+            <li key={k} className={k < i ? "is-done" : k === i ? "is-now" : ""} />
+          ))}
+        </ol>
+        <span className="mono">Round {i + 1} of {ROUNDS}</span>
       </div>
-      <div className="bp-field">
+
+      <div className={`bp-field is-${phase}`}>
         <svg viewBox={`0 0 ${VW} ${VH}`} aria-hidden>
-          {(phase === "show" || phase === "reveal") && r.dots.map(([x, y, s], k) => <circle key={k} cx={x} cy={y} r={s} />)}
+          {(phase === "show" || phase === "reveal") &&
+            r.dots.map(([x, y, s], k) => <circle key={`${i}-${k}`} cx={x} cy={y} r={s} style={{ animationDelay: `${(k % 12) * 8}ms` }} />)}
         </svg>
-        {phase === "show" && <div key={i} className="bp-timer" />}
-        {phase === "guess" && <p className="bp-gone mono">Gone. How many were there?</p>}
-        {phase === "reveal" && (
-          <div className="bp-reveal">
-            <strong>{r.n}</strong>
-            <span className="mono">You said {r.guess} · {pct(ratio(r))}</span>
+        {phase === "lead" && (
+          <div key={`lead-${i}`} className="bp-lead">
+            <span className="mono">Round {i + 1}</span>
+            <strong>Look</strong>
           </div>
         )}
+        {phase === "show" && <div key={`t-${i}`} className="bp-timer" aria-hidden />}
+        {phase === "guess" && <p className="bp-gone mono">Gone. How many were there?</p>}
+        {phase === "reveal" && (
+          <div className="bp-reveal" role="status">
+            <span className="mono bp-reveal-label">There were</span>
+            <strong className="mono">{counted}</strong>
+            <span className={`bp-verdict tone-${v.tone}`}>{v.word}</span>
+          </div>
+        )}
+        <span className="visually-hidden" role="status">{phase === "show" ? "Dots are showing" : phase === "guess" ? "Dots hidden. Enter your guess." : ""}</span>
       </div>
+
       {phase === "guess" && (
         <form className="bp-form" onSubmit={submit}>
-          <label className="visually-hidden" htmlFor="bp-guess">Your guess</label>
-          <input id="bp-guess" ref={input} className="bp-input mono" type="number" inputMode="numeric" min={1} max={100000} placeholder="Your guess" value={value} onChange={(e) => setValue(e.target.value)} />
-          <button type="submit" className="button" disabled={!value}>Guess <span className="arrow" aria-hidden>→</span></button>
+          <label className="bp-label mono" htmlFor="bp-guess">How many dots?</label>
+          <div className="bp-input-row">
+            <input
+              id="bp-guess" ref={input} className="bp-input mono" type="number" inputMode="numeric" min={1} max={100000}
+              placeholder="0" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off"
+            />
+            <button type="submit" className="button button-lg" disabled={!value || Number(value) < 1}>Guess <span className="arrow" aria-hidden>→</span></button>
+          </div>
         </form>
       )}
-      {phase === "reveal" && (
-        <div className="bp-form">
-          <button ref={nextBtn} type="button" className="button" onClick={next}>
+
+      {phase === "reveal" && r.guess !== undefined && (
+        <div className="bp-compare">
+          <div className="bp-bars" aria-hidden>
+            <div className="bp-bar"><span className="mono">You</span><i style={{ transform: `scaleX(${r.guess / max})` }} className="is-you" /><b className="mono">{r.guess}</b></div>
+            <div className="bp-bar"><span className="mono">Real</span><i style={{ transform: `scaleX(${r.n / max})` }} /><b className="mono">{r.n}</b></div>
+          </div>
+          <p className="bp-diff">
+            You said <strong>{r.guess}</strong>.{" "}
+            {Math.abs(rr) < 0.005 ? "Exactly right." : <>That's {Math.abs(r.guess - r.n)} {r.guess < r.n ? "too few" : "too many"}, <strong>{pct(rr)} {direction(rr)}</strong>.</>}
+          </p>
+          <button ref={nextBtn} type="button" className="button button-lg" onClick={next}>
             {i + 1 >= ROUNDS ? "See your results" : "Next round"} <span className="arrow" aria-hidden>→</span>
           </button>
         </div>
