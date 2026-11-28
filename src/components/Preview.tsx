@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Game } from "../games/types";
 import { numberOf } from "../util";
 import Art from "./Art";
@@ -94,8 +95,9 @@ export default function Preview({ hovered }: { hovered: Hovered }) {
     window.dispatchEvent(new Event("resize"));
   }, [hovered]);
 
-  return (
-    <div ref={ref} className={`preview ${hovered && fits ? "is-on" : ""}`} aria-hidden>
+  // rendered into <body> so no animated ancestor can become its containing block
+  return createPortal(
+    <div ref={ref} className={`preview ${hovered && fits ? "is-on" : ""} ${shown ? `accent-${shown.accent}` : ""}`} aria-hidden>
       {shown && (
         <div className="preview-inner" key={shown.slug}>
           <div className="preview-art"><Art name={shown.art} /></div>
@@ -105,6 +107,7 @@ export default function Preview({ hovered }: { hovered: Hovered }) {
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

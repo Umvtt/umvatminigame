@@ -1,22 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import Art from "../components/Art";
 import GameRow from "../components/GameRow";
 import Preview, { type Hovered } from "../components/Preview";
 import Roll from "../components/Roll";
+import SurpriseButton from "../components/SurpriseButton";
 import { games } from "../games/registry";
+import type { Game } from "../games/types";
+import { inWords, pad2 } from "../lib/format";
+import { usePlayed } from "../lib/progress";
 import { SITE } from "../site";
-import { vars } from "../util";
+import { dailyPick, vars } from "../util";
 
 const isEditable = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-const pad = (n: number) => String(n).padStart(2, "0");
-const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
-const inWords = (n: number) => WORDS[n] ?? String(n);
+const matches = (g: Game, s: string) => [g.title, g.description, ...(g.tags ?? [])].join(" ").toLowerCase().includes(s);
+const ALL_TAGS = [...new Set(games.filter((g) => g.component).flatMap((g) => g.tags ?? []))];
 
 export default function Home() {
   const [q, setQ] = useState("");
   const [hover, setHover] = useState<Hovered>(null);
   const input = useRef<HTMLInputElement>(null);
+  const played = usePlayed();
+  const pick = useMemo(() => dailyPick(), []);
 
   useEffect(() => {
     document.title = SITE.name;
@@ -33,49 +39,52 @@ export default function Home() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const filtered = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    if (!s) return games;
-    return games.filter((g) => [g.title, g.description, ...(g.tags ?? [])].join(" ").toLowerCase().includes(s));
-  }, [q]);
-
-  const available = games.filter((g) => g.component).length;
-  const featured = games.find((g) => g.component);
-  const playable = games.filter((g) => g.component);
-  const newest = playable[playable.length - 1];
+  const s = q.trim().toLowerCase();
+  const ready = games.filter((g) => g.component && (!s || matches(g, s)));
+  const soon = games.filter((g) => !g.component && (!s || matches(g, s)));
+  const total = ready.length + soon.length;
+  const playableCount = games.filter((g) => g.component).length;
+  const triedCount = games.filter((g) => g.component && played[g.slug]).length;
 
   return (
     <>
       <section className="hero">
-        <h1 className="display">
-          <span className="line" style={vars({ "--i": 0 })}><span>{inWords(available)} small games.</span></span>
-          <span className="line" style={vars({ "--i": 1 })}><span className="muted">{games.length > available ? `${inWords(games.length - available)} on the way.` : "More soon."}</span></span>
-        </h1>
-        <div className="hero-foot">
-          <div className="fade-in" style={vars({ "--delay": "0.45s" })}>
-            <p className="lede">{SITE.description}</p>
-            <div className="actions">
-              {featured && (
-                <Link to={`/play/${featured.slug}`} className="button">
-                  Play {featured.title} <span className="arrow" aria-hidden>→</span>
-                </Link>
-              )}
-              <a href="#index" className="button button-ghost" onClick={(e) => { e.preventDefault(); document.getElementById("index")?.scrollIntoView({ behavior: "smooth" }); }}>
-                See all games <span className="arrow down" aria-hidden>↓</span>
-              </a>
-            </div>
+        <div className="hero-main">
+          <h1 className="display">
+            <span className="line" style={vars({ "--i": 0 })}><span>{inWords(playableCount)} small games.</span></span>
+            <span className="line" style={vars({ "--i": 1 })}>
+              <span className="muted">{games.length > playableCount ? `${inWords(games.length - playableCount)} on the way.` : "More soon."}</span>
+            </span>
+          </h1>
+          <p className="lede fade-in" style={vars({ "--delay": "0.3s" })}>{SITE.description}</p>
+          <div className="actions fade-in" style={vars({ "--delay": "0.4s" })}>
+            <Link to={`/play/${pick.slug}`} className="button button-lg">
+              Play {pick.title} <span className="arrow" aria-hidden>→</span>
+            </Link>
+            <SurpriseButton className="button button-ghost button-lg" />
           </div>
-          <dl className="facts mono fade-in" style={vars({ "--delay": "0.55s" })}>
-            <div><dt>Playable</dt><dd>{pad(available)}</dd></div>
-            <div><dt>Being made</dt><dd>{pad(games.length - available)}</dd></div>
-            {newest && <div><dt>Newest</dt><dd className="facts-text">{newest.title}</dd></div>}
-          </dl>
+          <p className="hero-meta mono fade-in" style={vars({ "--delay": "0.5s" })}>
+            {playableCount} playable <span aria-hidden>·</span> {games.length - playableCount} on the way
+            {triedCount > 0 && <> <span aria-hidden>·</span> you've tried {triedCount} of {playableCount}</>}
+          </p>
         </div>
+
+        <Link to={`/play/${pick.slug}`} className={`today accent-${pick.accent} fade-in`} style={vars({ "--delay": "0.25s" })} aria-label={`Today's pick: ${pick.title}. ${pick.description}`}>
+          <span className="today-top mono" aria-hidden>
+            <span>Today's pick</span>
+            <span>{new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+          </span>
+          <span className="today-art" aria-hidden><Art name={pick.art} /></span>
+          <span className="today-foot" aria-hidden>
+            <span className="today-title">{pick.title}</span>
+            <span className="today-desc">{pick.description}</span>
+          </span>
+        </Link>
       </section>
 
       <section className="index" id="index" aria-labelledby="index-title">
-        <div className="index-bar fade-in" style={vars({ "--delay": "0.65s" })}>
-          <h2 id="index-title" className="eyebrow mono">All games</h2>
+        <div className="index-bar">
+          <h2 id="index-title" className="eyebrow mono">Play now</h2>
           <label className="search">
             <span className="visually-hidden">Search games</span>
             <svg className="search-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden>
@@ -89,19 +98,52 @@ export default function Home() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setQ("")}
+              aria-describedby="search-count"
             />
-            <kbd className="mono" aria-hidden>/</kbd>
+            {q ? (
+              <button type="button" className="search-clear" onClick={() => { setQ(""); input.current?.focus(); }} aria-label="Clear search">×</button>
+            ) : (
+              <kbd className="mono" aria-hidden>/</kbd>
+            )}
           </label>
-          <span className="count mono" aria-live="polite"><Roll value={pad(filtered.length)} /> / {pad(games.length)}</span>
+          <span id="search-count" className="count mono" aria-live="polite">
+            <Roll value={pad2(total)} /> <span aria-hidden>/</span><span className="visually-hidden">of</span> {pad2(games.length)}
+          </span>
         </div>
-        <ul className="rows" onMouseLeave={() => setHover(null)} onBlur={() => setHover(null)}>
-          {filtered.map((g, i) => <GameRow key={g.slug} game={g} order={i} onHover={setHover} />)}
-        </ul>
-        {filtered.length === 0 && (
-          <p className="empty">
-            Nothing matches “{q.trim()}”.{" "}
-            <button type="button" className="button button-ghost button-sm" onClick={() => setQ("")}>Clear search</button>
-          </p>
+
+        {ready.length > 0 && (
+          <ul className="rows" onMouseLeave={() => setHover(null)} onBlur={() => setHover(null)}>
+            {ready.map((g, i) => <GameRow key={g.slug} game={g} order={i} played={Boolean(played[g.slug])} onHover={setHover} />)}
+          </ul>
+        )}
+
+        {soon.length > 0 && (
+          <>
+            <h2 className="index-sub eyebrow mono">On the way</h2>
+            <ul className="rows rows-soon" onMouseLeave={() => setHover(null)} onBlur={() => setHover(null)}>
+              {soon.map((g, i) => <GameRow key={g.slug} game={g} order={i} played={false} onHover={setHover} />)}
+            </ul>
+          </>
+        )}
+
+        {total === 0 && (
+          <div className="empty" role="status">
+            <svg className="empty-art" viewBox="0 0 120 80" aria-hidden>
+              <circle cx="50" cy="36" r="20" />
+              <path d="M64 50 L84 70" />
+              <path className="y" d="M42 30 Q50 24 58 30" />
+              <circle className="y" cx="44" cy="40" r="1.5" />
+              <circle className="y" cx="56" cy="40" r="1.5" />
+            </svg>
+            <p className="empty-title">Nothing called “{q.trim()}”.</p>
+            <p className="empty-text">Try one of these instead:</p>
+            <div className="chips">
+              {ALL_TAGS.map((t) => (
+                <button key={t} type="button" className="chip mono" onClick={() => setQ(t)}>{t}</button>
+              ))}
+            </div>
+            <button type="button" className="button button-ghost button-sm" onClick={() => { setQ(""); input.current?.focus(); }}>Clear search</button>
+          </div>
         )}
       </section>
       <Preview hovered={hover} />

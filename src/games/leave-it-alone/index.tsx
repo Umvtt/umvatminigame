@@ -1,81 +1,83 @@
 import { useEffect, useRef, useState } from "react";
+import Result from "../../components/Result";
+import { clock } from "../../lib/format";
+import { markPlayed } from "../../lib/progress";
+import { play } from "../../lib/sound";
+import { readNumber, writeJSON } from "../../lib/storage";
+import { GROWN_KEY, STAGES, stageIndex } from "./stages";
 
-const KEY = "leave-it-alone:grown";
 const SETTLE_MS = 2500; // after a disturbance, growth pauses this long
-const GRACE_MS = 1500; // ignore the movement that brought you here
-
-/** Seconds of undisturbed time needed for each stage. */
-const STAGES: [number, string][] = [
-  [0, "A seed"],
-  [20, "A sprout"],
-  [60, "A seedling"],
-  [150, "A young plant"],
-  [300, "Budding"],
-  [480, "Flowering"],
-  [720, "In full bloom"],
-];
+const GRACE_MS = 1200; // ignore whatever brought you here
 const HUSH = ["Shh.", "It flinched.", "Hands off.", "It was almost asleep.", "Patience.", "Too much.", "It felt that.", "Stillness, please."];
+const STAGE_NEWS = ["", "It sprouted.", "A proper little seedling now.", "Look at it go.", "There's a bud.", "It's flowering.", "Full bloom. You did this by doing nothing."];
 
-const load = () => {
-  try { return Math.max(0, Number(localStorage.getItem(KEY)) || 0); } catch { return 0; }
-};
-const save = (v: number) => {
-  try { localStorage.setItem(KEY, String(Math.round(v))); } catch { /* storage blocked */ }
-};
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const save = (v: number) => writeJSON(GROWN_KEY, Math.round(v));
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** The plant, drawn from how long it has grown. */
+/** The plant, drawn from how long it has grown (in seconds of stillness). */
 function Plant({ g }: { g: number }) {
-  const stem = 8 + clamp01(g / 480) * 150; // stem height in px
-  const top = 196 - stem;
-  const sway = `M100 196 C100 ${196 - stem * 0.35} ${96 + Math.min(8, g / 40)} ${196 - stem * 0.7} 100 ${top}`;
+  const stem = 10 + clamp01(g / 480) * 150;
+  const base = 214;
+  const top = base - stem;
+  const lean = Math.min(9, g / 45);
+  const stemPath = `M110 ${base} C110 ${base - stem * 0.35} ${110 - lean} ${base - stem * 0.7} 110 ${top}`;
   // first leaf at 40s, then another every minute or so, up to six
   const pairs = g < 40 ? 0 : Math.min(6, Math.floor((g - 40) / 65) + 1);
   const bud = clamp01((g - 300) / 180);
   const bloom = clamp01((g - 480) / 240);
 
   return (
-    <svg className="plant" viewBox="0 0 200 260" aria-hidden>
+    <svg className="plant" viewBox="0 0 220 300" aria-hidden>
       {/* pot */}
-      <path className="pot" d="M62 200 H138 L130 248 H70 Z" />
-      <path className="pot" d="M58 200 H142" />
-      <path className="soil" d="M66 204 Q100 198 134 204" />
+      <path className="pot" d="M66 220 H154 L145 282 H75 Z" />
+      <path className="pot-rim" d="M60 214 H160 V224 H60 Z" />
+      <path className="pot-line" d="M71 246 H149" />
+      <ellipse className="soil" cx="110" cy="216" rx="46" ry="3.5" />
       {g < 20 ? (
-        <ellipse className="seed" cx="100" cy="197" rx={4 + g / 10} ry={3 + g / 14} />
+        <g className="seed-wrap">
+          <ellipse className="seed" cx="110" cy="213" rx={4 + g / 10} ry={3 + g / 14} />
+          <path className="seed-line" d={`M110 ${210 - g / 6} v-2`} />
+        </g>
       ) : (
         <g className="plant-body">
-          <path className="stem" d={sway} />
+          <path className="stem" d={stemPath} />
           {Array.from({ length: pairs }, (_, i) => {
-            const y = 190 - (i + 1) * (stem / 7.5);
-            const s = 0.55 + clamp01((g - 40 - i * 60) / 160) * 0.7 - i * 0.04;
+            const y = base - 10 - (i + 1) * (stem / 7.5);
+            const s = 0.6 + clamp01((g - 40 - i * 65) / 160) * 0.75 - i * 0.05;
             const side = i % 2 ? 1 : -1;
             return (
-              <path
-                key={i}
-                className="leaf"
-                transform={`translate(100 ${y}) scale(${side * s} ${s})`}
-                d="M0 0 C8 -2 22 -10 26 -22 C12 -22 2 -12 0 0 Z"
-              />
+              <g key={i} className="leaf-wrap" transform={`translate(${110 - lean * (1 - (i + 1) / 7) * 0.6} ${y}) scale(${side * s} ${s}) rotate(${-8 + i * 3})`}>
+                <g className="leaf-in">
+                  <path className="leaf" d="M0 0 C8 -2 24 -10 28 -24 C13 -24 2 -13 0 0 Z" />
+                  <path className="vein" d="M1 -1 C9 -7 17 -14 25 -22" />
+                </g>
+              </g>
             );
           })}
-          {g < 100 && <path className="leaf" transform={`translate(100 ${top + 4}) scale(${Math.min(1, 0.4 + g / 120)})`} d="M0 0 C-6 -4 -12 -12 -10 -18 C-4 -14 0 -8 0 0 Z" />}
-          {bud > 0 && bloom === 0 && <ellipse className="bud" cx="100" cy={top - 4} rx={3 + bud * 5} ry={4 + bud * 8} />}
-          {bloom > 0 && (
-            <g transform={`translate(100 ${top - 6})`}>
-              {Array.from({ length: 7 }, (_, i) => (
-                <ellipse
-                  key={i}
-                  className="petal"
-                  rx={4 + bloom * 5}
-                  ry={8 + bloom * 12}
-                  transform={`rotate(${(i * 360) / 7}) translate(0 ${-(6 + bloom * 12)})`}
-                />
-              ))}
-              <circle className="pistil" r={4 + bloom * 3} />
+          {g < 110 && (
+            <g transform={`translate(110 ${top + 4}) scale(${Math.min(1, 0.4 + g / 120)})`}>
+              <path className="leaf" d="M0 0 C-6 -4 -13 -12 -11 -19 C-4 -15 0 -8 0 0 Z" />
+              <path className="leaf" d="M0 0 C6 -4 13 -12 11 -19 C4 -15 0 -8 0 0 Z" />
             </g>
           )}
-          {g >= 720 && Array.from({ length: 3 }, (_, i) => <ellipse key={i} className="falling" style={{ animationDelay: `${i * 2.3}s` }} cx={92 + i * 9} cy={top} rx="3" ry="6" />)}
+          {bud > 0 && bloom === 0 && <ellipse className="bud" cx="110" cy={top - 5} rx={3 + bud * 5} ry={4 + bud * 9} />}
+          {bloom > 0 && (
+            <g transform={`translate(110 ${top - 6})`} className="flower">
+              {Array.from({ length: 8 }, (_, i) => (
+                <ellipse
+                  key={i}
+                  className={`petal ${i % 2 ? "back" : ""}`}
+                  rx={4 + bloom * 5.5}
+                  ry={8 + bloom * 13}
+                  transform={`rotate(${(i * 360) / 8 + 22}) translate(0 ${-(6 + bloom * 13)})`}
+                />
+              ))}
+              <circle className="pistil" r={4 + bloom * 3.5} />
+            </g>
+          )}
+          {g >= 720 && Array.from({ length: 3 }, (_, i) => (
+            <ellipse key={i} className="falling" style={{ animationDelay: `${i * 2.3}s` }} cx={102 + i * 9} cy={top} rx="3" ry="6" />
+          ))}
         </g>
       )}
     </svg>
@@ -83,17 +85,21 @@ function Plant({ g }: { g: number }) {
 }
 
 export default function LeaveItAlone() {
-  const [grown, setGrown] = useState(load);
+  const [grown, setGrown] = useState(() => readNumber(GROWN_KEY));
   const [streak, setStreak] = useState(0);
   const [touches, setTouches] = useState(0);
   const [hush, setHush] = useState<string | null>("Okay. Now leave it alone.");
+  const [news, setNews] = useState<string | null>(null);
   const [shiver, setShiver] = useState(0);
   const [visible, setVisible] = useState(true);
   const [confirmReset, setConfirmReset] = useState(false);
+  const scene = useRef<HTMLDivElement>(null);
   const settledAt = useRef(performance.now() + GRACE_MS);
   const mountedAt = useRef(performance.now());
   const grownRef = useRef(grown);
   grownRef.current = grown;
+  const lastStage = useRef(stageIndex(grown));
+  const counted = useRef(false);
 
   useEffect(() => {
     let lastHush = 0;
@@ -107,10 +113,16 @@ export default function LeaveItAlone() {
         setTouches((t) => t + 1);
         setHush(HUSH[Math.floor(Math.random() * HUSH.length)]);
         setShiver((s) => s + 1);
+        play("shh");
       }
     };
-    const events = ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchstart"] as const;
-    for (const ev of events) window.addEventListener(ev, disturb, { passive: true });
+    // What counts as touching it: moving over its space, or clicking, typing or scrolling anywhere.
+    // Moving the pointer elsewhere on the page is fine.
+    const area = scene.current!;
+    const onAreaMove = () => disturb();
+    area.addEventListener("pointermove", onAreaMove, { passive: true });
+    const anywhere = ["pointerdown", "keydown", "wheel", "scroll", "touchstart"] as const;
+    for (const ev of anywhere) window.addEventListener(ev, disturb, { passive: true });
     const onVis = () => setVisible(document.visibilityState === "visible");
     document.addEventListener("visibilitychange", onVis);
 
@@ -126,7 +138,8 @@ export default function LeaveItAlone() {
     window.addEventListener("pagehide", onLeave);
 
     return () => {
-      for (const ev of events) window.removeEventListener(ev, disturb);
+      area.removeEventListener("pointermove", onAreaMove);
+      for (const ev of anywhere) window.removeEventListener(ev, disturb);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pagehide", onLeave);
       window.clearInterval(id);
@@ -135,53 +148,105 @@ export default function LeaveItAlone() {
     };
   }, []);
 
-  const stageIdx = STAGES.reduce((idx, [t], i) => (grown >= t ? i : idx), 0);
+  const stageIdx = stageIndex(grown);
+
+  // celebrate each new stage, once
+  useEffect(() => {
+    if (stageIdx > lastStage.current) {
+      lastStage.current = stageIdx;
+      setNews(STAGE_NEWS[stageIdx] ?? null);
+      play(stageIdx === STAGES.length - 1 ? "chord" : "milestone");
+      if (!counted.current) { counted.current = true; markPlayed("leave-it-alone"); }
+      const t = window.setTimeout(() => setNews(null), 4000);
+      return () => window.clearTimeout(t);
+    }
+  }, [stageIdx]);
+
   const [, stageName] = STAGES[stageIdx];
   const next = STAGES[stageIdx + 1];
   const progress = next ? (grown - STAGES[stageIdx][0]) / (next[0] - STAGES[stageIdx][0]) : 1;
   const calm = !hush && visible;
+  const done = !next;
 
-  const reset = () => {
-    if (!confirmReset) {
+  const reset = (skipConfirm = false) => {
+    if (!confirmReset && !skipConfirm) {
       setConfirmReset(true);
       window.setTimeout(() => setConfirmReset(false), 3000);
       return;
     }
     setGrown(0);
     save(0);
+    lastStage.current = 0;
     setConfirmReset(false);
     setHush("Fresh soil. Start again.");
   };
 
+  let status: string;
+  if (!visible) status = "Paused. It only grows while you keep it company.";
+  else if (done && !hush) status = "Fully grown. Nothing to do now but look at it.";
+  else if (news && !hush) status = news;
+  else status = hush ?? "Growing. Keep still.";
+
   return (
     <div className="lia">
-      <div className={`lia-stage ${calm ? "is-calm" : ""}`}>
-        <div key={shiver} className={shiver ? "lia-shiver" : ""}>
-          <Plant g={grown} />
+      <div className="lia-layout">
+        <div ref={scene} className={`lia-scene ${calm ? "is-calm" : "is-disturbed"} ${news ? "is-news" : ""}`}>
+          <div className="lia-light" aria-hidden />
+          <div className="lia-motes" aria-hidden><i /><i /><i /><i /><i /></div>
+          <div key={shiver} className={shiver ? "lia-shiver" : ""}>
+            <Plant g={grown} />
+          </div>
+          <span className="lia-zone mono" aria-hidden>its space</span>
         </div>
-        <p className="lia-status" aria-live="polite">
-          {!visible ? "It grows only while you keep it company." : hush ?? "Growing."}
-        </p>
+
+        <div className="lia-meta">
+          <p className={`lia-status ${calm ? "is-calm" : ""}`} aria-live="polite">
+            <i className="lia-pulse" aria-hidden />
+            {status}
+          </p>
+          <div className="lia-stage-name">
+            <span className="mono">Stage {stageIdx + 1} of {STAGES.length}</span>
+            <strong key={stageName}>{stageName}</strong>
+          </div>
+          <ol className="lia-track" aria-label={`Stage ${stageIdx + 1} of ${STAGES.length}`}>
+            {STAGES.map(([, name], k) => (
+              <li key={name} className={k < stageIdx || done ? "is-done" : k === stageIdx ? "is-now" : ""} title={name}>
+                {k === stageIdx && !done && <i style={{ transform: `scaleX(${progress})` }} />}
+              </li>
+            ))}
+          </ol>
+          <p className="lia-next mono">
+            {next ? <>{next[1]} in {clock(Math.max(0, next[0] - grown))} of stillness</> : "Nothing left to grow."}
+          </p>
+          <dl className="lia-stats mono">
+            <div><dt>Still for</dt><dd>{clock(streak)}</dd></div>
+            <div><dt>All-time stillness</dt><dd>{clock(grown)}</dd></div>
+            <div><dt>Disturbed</dt><dd>{touches}×</dd></div>
+          </dl>
+          <p className="lia-rules">
+            <strong>What disturbs it:</strong> moving your pointer over its space, clicking, typing or scrolling. Moving your mouse elsewhere is fine. It only grows while this tab is visible, and it remembers its progress.
+          </p>
+          {!done && (
+            <button type="button" className={`button button-ghost button-sm ${confirmReset ? "is-danger" : ""}`} onClick={() => reset()}>
+              {confirmReset ? "Click again to uproot it" : "Start over"}
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="lia-meta">
-        <div className="lia-stage-name">
-          <span className="mono">Stage {stageIdx + 1} of {STAGES.length}</span>
-          <strong>{stageName}</strong>
-        </div>
-        <div className="lia-progress" aria-hidden><i style={{ transform: `scaleX(${progress})` }} /></div>
-        <p className="lia-next mono">
-          {next ? <>Next: {next[1].toLowerCase()} in {clock(Math.max(0, next[0] - grown))} of stillness</> : "Nothing left to grow. Enjoy it."}
-        </p>
-        <dl className="lia-stats mono">
-          <div><dt>Still for</dt><dd>{clock(streak)}</dd></div>
-          <div><dt>Total stillness</dt><dd>{clock(grown)}</dd></div>
-          <div><dt>Disturbances</dt><dd>{touches}</dd></div>
-        </dl>
-        <button type="button" className="button button-ghost button-sm" onClick={reset}>
-          {confirmReset ? "Click again to uproot it" : "Start over"}
-        </button>
-      </div>
+      {done && (
+        <Result
+          slug="leave-it-alone"
+          eyebrow="Stage 7 of 7"
+          title="In full bloom."
+          stat={{ value: clock(grown), label: "of stillness" }}
+          onReplay={() => reset(true)}
+          replayLabel="Plant a new seed"
+          share={`Doodad · Leave It Alone: I grew a plant to full bloom with ${clock(grown)} of doing absolutely nothing.`}
+        >
+          <p className="lede">Twelve minutes of not touching anything, and this is what grew. It'll stay like this until you plant a new seed.</p>
+        </Result>
+      )}
     </div>
   );
 }
