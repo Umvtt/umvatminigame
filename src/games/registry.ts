@@ -7,13 +7,13 @@ import type { Game } from "./types";
  * 2. Add an entry below with `component: () => import("./<slug>")`.
  * 3. Draw it a little line illustration in src/components/Art.tsx and set `art`.
  *
- * Entries without `component` are listed as "In development".
+ * Entries without `component` are listed as "Not done yet".
  */
 export const games: Game[] = [
   {
     slug: "dont-let-go",
     title: "Don't Let Go",
-    description: "Hold the button. Everything on this page will try to make you stop.",
+    description: "Hold the button down. The page will try to talk you out of it.",
     art: "hold",
     tags: ["willpower"],
     component: () => import("./dont-let-go"),
@@ -21,7 +21,7 @@ export const games: Game[] = [
   {
     slug: "make-a-moon",
     title: "Make a Moon",
-    description: "Fling moons into orbit. How many can you keep circling at once?",
+    description: "Throw moons at a planet and see how many you can keep in orbit.",
     art: "orbit",
     tags: ["physics"],
     component: () => import("./make-a-moon"),
@@ -37,7 +37,7 @@ export const games: Game[] = [
   {
     slug: "ballpark",
     title: "Ballpark",
-    description: "Guess how many dots you just saw. Find out how your brain rounds.",
+    description: "Guess how many dots flashed up. At the end you find out if you guess high or low.",
     art: "dots",
     tags: ["perception"],
     component: () => import("./ballpark"),
@@ -45,7 +45,7 @@ export const games: Game[] = [
   {
     slug: "elevator",
     title: "Elevator",
-    description: "Twelve floors. One stranger. One very large plant. Say something.",
+    description: "Ride up twelve floors with a stranger holding a huge plant. Try not to make it weird.",
     art: "elevator",
     tags: ["story"],
     component: () => import("./elevator"),
@@ -60,14 +60,14 @@ export const games: Game[] = [
   {
     slug: "paper-plane-lab",
     title: "Paper Plane Lab",
-    description: "Adjust the folds, throw, and chase a distance record.",
+    description: "Change the folds, throw it, and see how far it goes.",
     art: "plane",
     tags: ["physics"],
   },
   {
     slug: "pixel-hunt",
     title: "Pixel Hunt",
-    description: "Somewhere in this colour is one pixel that's slightly wrong.",
+    description: "One pixel on the screen is a slightly different colour. Find it.",
     art: "pixel",
     tags: ["attention"],
   },

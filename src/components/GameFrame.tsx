@@ -7,10 +7,10 @@ import { numberOf, vars } from "../util";
 export default function GameFrame({ game, children }: { game: Game; children: ReactNode }) {
   return (
     <div className="game-page">
-      <Link to="/" className="button button-ghost button-sm back"><span className="arrow back-arrow" aria-hidden>←</span> Back to index</Link>
+      <Link to="/" className="button button-ghost button-sm back"><span className="arrow back-arrow" aria-hidden>←</span> All games</Link>
       <header className="game-head">
         <p className="eyebrow mono fade-in" style={vars({ "--delay": "0.05s" })}>
-          No. {numberOf(game)} — {(game.tags ?? []).join(", ")}
+          No. {numberOf(game)} · {(game.tags ?? []).join(", ")}
         </p>
         <h1 className="display display-sm">
           <span className="line" style={vars({ "--i": 0 })}><span>{game.title}</span></span>

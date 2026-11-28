@@ -6,7 +6,7 @@ import Art from "./Art";
 export type Hovered = { game: Game; row: HTMLElement } | null;
 
 const MAX_W = 300;
-const MIN_W = 190;
+const MIN_W = 170;
 const RATIO = 0.73; // height / width
 const GAP = 28; // breathing room either side
 
@@ -37,7 +37,8 @@ export default function Preview({ hovered }: { hovered: Hovered }) {
       const row = target.current?.row;
       if (!row) return null;
       const text = row.querySelectorAll<HTMLElement>(".row-title, .row-desc");
-      const tag = row.querySelector<HTMLElement>(".row-tag");
+      // the first visible column after the text (the category label, or the status on mid-size screens)
+      const tag = [...row.querySelectorAll<HTMLElement>(".row-tag, .row-status")].find((el) => el.offsetParent !== null);
       const r = row.getBoundingClientRect();
       if (!tag || !text.length) return null;
       const textRight = Math.max(...[...text].map((t) => t.getBoundingClientRect().right));
@@ -99,8 +100,8 @@ export default function Preview({ hovered }: { hovered: Hovered }) {
         <div className="preview-inner" key={shown.slug}>
           <div className="preview-art"><Art name={shown.art} /></div>
           <div className="preview-cap mono">
-            <span>Fig. {numberOf(shown)}</span>
-            <span>{shown.component ? "Available" : "In development"}</span>
+            <span>No. {numberOf(shown)}</span>
+            <span>{shown.component ? "Playable" : "Not done yet"}</span>
           </div>
         </div>
       )}

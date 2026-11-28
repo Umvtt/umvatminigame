@@ -10,6 +10,8 @@ import { vars } from "../util";
 const isEditable = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 const pad = (n: number) => String(n).padStart(2, "0");
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+const inWords = (n: number) => WORDS[n] ?? String(n);
 
 export default function Home() {
   const [q, setQ] = useState("");
@@ -17,7 +19,7 @@ export default function Home() {
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    document.title = `${SITE.name} — ${SITE.tagline}`;
+    document.title = SITE.name;
   }, []);
 
   // Press "/" to focus search (but never steal it while the user is typing elsewhere)
@@ -39,14 +41,15 @@ export default function Home() {
 
   const available = games.filter((g) => g.component).length;
   const featured = games.find((g) => g.component);
+  const playable = games.filter((g) => g.component);
+  const newest = playable[playable.length - 1];
 
   return (
     <>
       <section className="hero">
-        <p className="eyebrow mono fade-in" style={vars({ "--delay": "0.05s" })}>{SITE.name} — {SITE.tagline}</p>
         <h1 className="display">
-          <span className="line" style={vars({ "--i": 0 })}><span>Small games,</span></span>
-          <span className="line" style={vars({ "--i": 1 })}><span className="muted">made with care.</span></span>
+          <span className="line" style={vars({ "--i": 0 })}><span>{inWords(available)} small games.</span></span>
+          <span className="line" style={vars({ "--i": 1 })}><span className="muted">{games.length > available ? `${inWords(games.length - available)} on the way.` : "More soon."}</span></span>
         </h1>
         <div className="hero-foot">
           <div className="fade-in" style={vars({ "--delay": "0.45s" })}>
@@ -58,21 +61,21 @@ export default function Home() {
                 </Link>
               )}
               <a href="#index" className="button button-ghost" onClick={(e) => { e.preventDefault(); document.getElementById("index")?.scrollIntoView({ behavior: "smooth" }); }}>
-                Browse the index <span className="arrow down" aria-hidden>↓</span>
+                See all games <span className="arrow down" aria-hidden>↓</span>
               </a>
             </div>
           </div>
           <dl className="facts mono fade-in" style={vars({ "--delay": "0.55s" })}>
-            <div><dt>Available</dt><dd>{pad(available)}</dd></div>
-            <div><dt>In development</dt><dd>{pad(games.length - available)}</dd></div>
-            <div><dt>Price</dt><dd>Free</dd></div>
+            <div><dt>Playable</dt><dd>{pad(available)}</dd></div>
+            <div><dt>Being made</dt><dd>{pad(games.length - available)}</dd></div>
+            {newest && <div><dt>Newest</dt><dd className="facts-text">{newest.title}</dd></div>}
           </dl>
         </div>
       </section>
 
       <section className="index" id="index" aria-labelledby="index-title">
         <div className="index-bar fade-in" style={vars({ "--delay": "0.65s" })}>
-          <h2 id="index-title" className="eyebrow mono">Index</h2>
+          <h2 id="index-title" className="eyebrow mono">All games</h2>
           <label className="search">
             <span className="visually-hidden">Search games</span>
             <svg className="search-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden>
