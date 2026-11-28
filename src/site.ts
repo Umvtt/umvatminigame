@@ -2,5 +2,5 @@
 export const SITE = {
   name: "Doodad",
   tagline: "An index of small browser games",
-  description: "Short, precise games for spare moments. Free to play, nothing to install, no account required.",
+  description: "Small, curious experiments you can play in a minute or two. Free, nothing to install, no account required.",
 };

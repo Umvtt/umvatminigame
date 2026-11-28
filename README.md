@@ -15,7 +15,7 @@ npm run preview  # serve the production build
 ## Adding a minigame
 
 1. Create `src/games/<slug>/index.tsx` with a default-exported React component
-   (copy `src/games/click-speed` as a template).
+   (copy `src/games/dont-let-go` as a template).
 2. Register it in `src/games/registry.ts` with `component: () => import("./<slug>")`.
 
 It's then live at `/play/<slug>`, lazy-loaded in its own chunk. Entries without a

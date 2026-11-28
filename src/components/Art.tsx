@@ -2,114 +2,125 @@ import type { ReactElement } from "react";
 import { vars } from "../util";
 
 /**
- * Blueprint-style line drawings, one per game (viewBox 160x110).
- *  - .draw   : plotted on load (stroke-dash draw-in)
- *  - .part   : exploded at rest, snaps together on plate hover (--ex/--ey)
- *  - .y      : yellow highlight stroke
- *  - .hatch  : yellow hatch fill, .solid: fill matches paper
+ * Fine line drawings, one per game (viewBox 160x110).
+ *  - .draw   : plotted in (stroke-dash draw)            needs pathLength={1}
+ *  - .part   : starts slightly apart and settles (--ex/--ey)
+ *  - .y      : accent stroke     .hatch : accent hatch fill     .solid : fill matches the plate
+ *  - .dash   : dashed guide line
  * Add a new one here, then use its key as `art` in src/games/registry.ts.
  */
 const ex = (x: number, y: number) => vars({ "--ex": `${x}px`, "--ey": `${y}px` });
 const d = (s: number) => vars({ "--d": `${s}s` });
 
 export const ART: Record<string, ReactElement> = {
-  cursor: (
+  hold: (
     <>
-      <g className="part" style={ex(-7, 6)}>
-        <circle className="draw" pathLength={1} cx="62" cy="56" r="34" />
-        <circle className="fade dash" cx="62" cy="56" r="24" />
+      <circle className="draw" pathLength={1} cx="80" cy="70" r="30" />
+      <circle className="fade dash" cx="80" cy="70" r="38" />
+      <circle className="draw y hatch" style={d(0.2)} pathLength={1} cx="80" cy="70" r="20" />
+      <g className="part" style={ex(0, -10)}>
+        <path className="draw solid" style={d(0.35)} pathLength={1} d="M71 6 V44 Q71 54 80 54 Q89 54 89 44 V6" />
+        <path className="draw" style={d(0.5)} pathLength={1} d="M75 44 Q80 47 85 44" />
       </g>
-      <g className="part" style={ex(9, -8)}>
-        <g className="a-arrow">
-          <polygon className="draw y solid" style={d(0.3)} pathLength={1} points="58,34 58,88 72,76 82,98 92,93 82,71 101,71" />
-        </g>
-      </g>
-      <g className="part" style={ex(10, 8)}>
-        <path className="draw y a-burst" pathLength={1} d="M108 38 L120 26" />
-        <path className="draw y a-burst" style={{ animationDelay: ".1s" }} pathLength={1} d="M114 56 L130 54" />
-        <path className="draw y a-burst" style={{ animationDelay: ".2s" }} pathLength={1} d="M96 26 L96 12" />
-      </g>
-      <path className="draw" style={d(0.5)} pathLength={1} d="M28 104 H96 M28 100 V108 M96 100 V108" />
-      <text x="62" y="97" textAnchor="middle" className="lbl">10 SEC</text>
-      <path className="draw" style={d(0.6)} pathLength={1} d="M102 90 L128 80 H152" />
-      <text x="154" y="78" className="lbl" textAnchor="end">A: PTR</text>
+      <path className="draw" style={d(0.6)} pathLength={1} d="M118 58 H146 M118 54 V62" />
+      <text x="146" y="52" textAnchor="end" className="lbl">00:47.3</text>
     </>
   ),
-  bolt: (
+  orbit: (
     <>
-      <g className="part" style={ex(-6, 0)}>
-        <circle className="draw" pathLength={1} cx="66" cy="55" r="38" />
-        <circle className="fade dash" cx="66" cy="55" r="46" />
+      <ellipse className="fade dash" cx="74" cy="56" rx="58" ry="30" />
+      <g className="part" style={ex(-6, 4)}>
+        <circle className="draw solid" pathLength={1} cx="74" cy="56" r="18" />
+        <circle className="draw hatch" style={d(0.2)} pathLength={1} cx="74" cy="56" r="18" />
+        <ellipse className="draw" style={d(0.3)} pathLength={1} cx="74" cy="56" rx="28" ry="7" />
       </g>
-      <g className="part" style={ex(6, -4)}>
-        <g className="a-bolt">
-          <polygon className="draw y hatch" style={d(0.3)} pathLength={1} points="76,10 44,60 64,60 56,100 94,46 72,46" />
-        </g>
+      <g className="part" style={ex(10, -6)}>
+        <path className="draw y" style={d(0.45)} pathLength={1} d="M40 80 Q78 94 118 74" />
+        <circle className="draw y solid" style={d(0.55)} pathLength={1} cx="124" cy="70" r="6" />
       </g>
-      <g className="part" style={ex(12, 0)}>
-        <path className="draw a-wave" pathLength={1} d="M118 36 Q128 55 118 74" />
-        <path className="draw a-wave" style={{ animationDelay: ".15s" }} pathLength={1} d="M128 28 Q142 55 128 82" />
-      </g>
-      <path className="draw" style={d(0.6)} pathLength={1} d="M30 18 L12 10 H4" />
-      <text x="4" y="8" className="lbl">T=0.2S</text>
+      <text x="150" y="20" textAnchor="end" className="lbl">ORBITS 03</text>
     </>
   ),
-  grid: (
+  sprout: (
     <>
-      {[0, 1, 2].flatMap((r) =>
-        [0, 1, 2].map((c) => {
-          const i = r * 3 + c;
-          const on = i % 4 === 1 || i === 8;
-          return (
-            <g key={i} className="part" style={ex((c - 1) * 6, (r - 1) * 6)}>
-              <g className="a-sq" style={{ animationDelay: `${i * 0.12}s` }}>
-                <rect
-                  className={`draw ${on ? "y hatch" : ""}`}
-                  style={d(i * 0.05)}
-                  pathLength={1}
-                  x={32 + c * 30}
-                  y={10 + r * 30}
-                  width="24"
-                  height="24"
-                  rx="2"
-                />
-              </g>
-            </g>
-          );
-        }),
-      )}
-      <path className="draw" style={d(0.6)} pathLength={1} d="M32 104 H116 M32 100 V108 M116 100 V108" />
-      <text x="74" y="98" textAnchor="middle" className="lbl">3 × 3</text>
-      <path className="draw" style={d(0.6)} pathLength={1} d="M128 22 H150 M128 18 V26" />
-      <text x="150" y="18" textAnchor="end" className="lbl">SEQ</text>
-    </>
-  ),
-  keys: (
-    <>
-      <g className="part" style={ex(-6, -6)}>
-        <g className="a-key">
-          <rect className="draw solid" pathLength={1} x="14" y="14" width="40" height="34" rx="5" />
-          <text x="34" y="36" textAnchor="middle" className="lbl big">A</text>
-        </g>
-      </g>
-      <g className="part" style={ex(0, -8)}>
-        <g className="a-key" style={{ animationDelay: ".2s" }}>
-          <rect className="draw y hatch" style={d(0.2)} pathLength={1} x="60" y="14" width="40" height="34" rx="5" />
-        </g>
-      </g>
-      <g className="part" style={ex(6, -6)}>
-        <g className="a-key" style={{ animationDelay: ".4s" }}>
-          <rect className="draw solid" style={d(0.1)} pathLength={1} x="106" y="14" width="40" height="34" rx="5" />
-          <text x="126" y="36" textAnchor="middle" className="lbl big">Z</text>
-        </g>
-      </g>
+      <path className="draw" pathLength={1} d="M56 76 H104 L98 100 H62 Z" />
+      <path className="draw" style={d(0.15)} pathLength={1} d="M54 76 H106" />
       <g className="part" style={ex(0, 8)}>
-        <g className="a-key" style={{ animationDelay: ".3s" }}>
-          <rect className="draw solid" style={d(0.4)} pathLength={1} x="30" y="56" width="100" height="34" rx="5" />
-          <text x="80" y="77" textAnchor="middle" className="lbl">SPACE</text>
-        </g>
+        <path className="draw" style={d(0.3)} pathLength={1} d="M80 76 C80 60 76 48 82 30" />
+        <path className="draw y hatch" style={d(0.45)} pathLength={1} d="M80 56 C68 54 60 46 58 38 C70 38 78 44 80 56 Z" />
+        <path className="draw y hatch" style={d(0.55)} pathLength={1} d="M81 44 C92 44 100 36 102 28 C90 28 82 34 81 44 Z" />
       </g>
-      <path className="draw" style={d(0.6)} pathLength={1} d="M14 100 H146 M14 96 V104 M146 96 V104" />
+      <text x="80" y="12" textAnchor="middle" className="lbl">DO NOT TOUCH</text>
+    </>
+  ),
+  dots: (
+    <>
+      <rect className="draw" pathLength={1} x="22" y="14" width="116" height="72" rx="3" />
+      <g className="part" style={ex(0, -6)}>
+        {[
+          [36, 28], [52, 40], [44, 62], [64, 24], [70, 52], [86, 34], [92, 66], [104, 26], [112, 50], [124, 34],
+          [58, 72], [78, 72], [100, 42], [120, 70], [40, 46], [84, 50], [130, 58], [68, 38],
+        ].map(([x, y], i) => (
+          <circle key={i} className={`draw ${i % 5 === 0 ? "y" : ""}`} style={d(0.15 + i * 0.03)} pathLength={1} cx={x} cy={y} r="2.6" />
+        ))}
+      </g>
+      <path className="draw" style={d(0.6)} pathLength={1} d="M22 98 H138 M22 94 V102 M138 94 V102" />
+      <text x="80" y="96" textAnchor="middle" className="lbl">≈ 120 ?</text>
+    </>
+  ),
+  elevator: (
+    <>
+      <rect className="draw" pathLength={1} x="48" y="24" width="64" height="80" />
+      <g className="part" style={ex(-8, 0)}>
+        <rect className="draw solid" style={d(0.2)} pathLength={1} x="50" y="26" width="29" height="76" />
+      </g>
+      <g className="part" style={ex(8, 0)}>
+        <rect className="draw solid" style={d(0.25)} pathLength={1} x="81" y="26" width="29" height="76" />
+      </g>
+      <rect className="draw" style={d(0.4)} pathLength={1} x="64" y="6" width="32" height="12" />
+      <text x="80" y="15" textAnchor="middle" className="lbl">12</text>
+      <path className="draw y" style={d(0.55)} pathLength={1} d="M124 56 L130 48 L136 56 M124 70 L130 78 L136 70" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle className="draw" pathLength={1} cx="80" cy="60" r="34" />
+      <path className="draw" style={d(0.2)} pathLength={1} d="M74 20 H86 M80 20 V26" />
+      <path className="draw y" style={d(0.35)} pathLength={1} d="M80 60 L96 42" />
+      <circle className="fade dash" cx="80" cy="60" r="26" />
+      <text x="142" y="62" textAnchor="end" className="lbl">60.0?</text>
+    </>
+  ),
+  plane: (
+    <>
+      <path className="fade dash" d="M14 92 C50 40 96 30 150 54" />
+      <g className="part" style={ex(-8, 6)}>
+        <path className="draw solid" pathLength={1} d="M40 66 L128 34 L74 74 Z" />
+        <path className="draw y" style={d(0.25)} pathLength={1} d="M128 34 L66 82 L74 74" />
+      </g>
+      <text x="150" y="96" textAnchor="end" className="lbl">42.0 M</text>
+    </>
+  ),
+  pixel: (
+    <>
+      {Array.from({ length: 6 }, (_, r) =>
+        Array.from({ length: 9 }, (_, c) => (
+          <rect
+            key={`${r}-${c}`}
+            className={`draw ${r === 3 && c === 6 ? "y hatch" : ""}`}
+            style={d((r * 9 + c) * 0.008)}
+            pathLength={1}
+            x={26 + c * 12}
+            y={14 + r * 12}
+            width="10"
+            height="10"
+          />
+        )),
+      )}
+      <g className="part" style={ex(10, 8)}>
+        <circle className="draw" style={d(0.5)} pathLength={1} cx="104" cy="56" r="16" />
+        <path className="draw" style={d(0.6)} pathLength={1} d="M116 68 L134 88" />
+      </g>
     </>
   ),
 };
