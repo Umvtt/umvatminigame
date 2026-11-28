@@ -451,7 +451,7 @@ export default function MakeAMoon() {
   }, [layout, setBest]);
 
   return (
-    <div className="moon" ref={wrap}>
+    <div className={`moon is-${layout}`} ref={wrap}>
       <canvas
         ref={canvas}
         className={`moon-canvas is-${layout}`}

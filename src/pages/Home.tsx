@@ -58,7 +58,7 @@ export default function Home() {
           </h1>
           <p className="lede fade-in" style={vars({ "--delay": "0.3s" })}>{SITE.description}</p>
           <div className="actions fade-in" style={vars({ "--delay": "0.4s" })}>
-            <Link to={`/play/${pick.slug}`} className="button button-lg">
+            <Link to={`/play/${pick.slug}`} viewTransition className="button button-lg">
               Play {pick.title} <span className="arrow" aria-hidden>→</span>
             </Link>
             <SurpriseButton className="button button-ghost button-lg" />
@@ -69,7 +69,7 @@ export default function Home() {
           </p>
         </div>
 
-        <Link to={`/play/${pick.slug}`} className={`today accent-${pick.accent} fade-in`} style={vars({ "--delay": "0.25s" })} aria-label={`Today's pick: ${pick.title}. ${pick.description}`}>
+        <Link to={`/play/${pick.slug}`} viewTransition className={`today accent-${pick.accent} fade-in`} style={vars({ "--delay": "0.25s" })} aria-label={`Today's pick: ${pick.title}. ${pick.description}`}>
           <span className="today-top mono" aria-hidden>
             <span>Today's pick</span>
             <span>{new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>

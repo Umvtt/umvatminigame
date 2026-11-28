@@ -1,13 +1,14 @@
 import { setSoundEnabled, useSoundEnabled } from "../lib/sound";
 
 /** Sound is off until the player asks for it. */
-export default function SoundToggle() {
+export default function SoundToggle({ compact = false }: { compact?: boolean }) {
   const on = useSoundEnabled();
   return (
     <button
       type="button"
-      className={`sound-toggle ${on ? "is-on" : ""}`}
+      className={`sound-toggle ${on ? "is-on" : ""} ${compact ? "is-compact" : ""}`}
       aria-pressed={on}
+      aria-label="Sound"
       onClick={() => setSoundEnabled(!on)}
       title={on ? "Turn sound off" : "Turn sound on"}
     >
@@ -19,7 +20,7 @@ export default function SoundToggle() {
           <path d="M13.5 8l4 4M17.5 8l-4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         )}
       </svg>
-      <span className="mono">Sound {on ? "on" : "off"}</span>
+      <span className="mono sound-label" aria-hidden>Sound {on ? "on" : "off"}</span>
     </button>
   );
 }

@@ -14,7 +14,7 @@ export default function GameRow({ game, order, played, onHover }: { game: Game; 
     <>
       <span className="row-no mono">{numberOf(game)}</span>
       <span className="row-main">
-        <span className="row-title">{game.title}</span>
+        <span className="row-title" style={{ viewTransitionName: `title-${game.slug}` }}>{game.title}</span>
         <span className="row-desc">{game.description}</span>
       </span>
       <span className="row-tag mono">
@@ -45,7 +45,7 @@ export default function GameRow({ game, order, played, onHover }: { game: Game; 
       onFocus={(e) => onHover({ game, row: e.currentTarget })}
     >
       {playable ? (
-        <Link to={`/play/${game.slug}`} className="row-link" aria-label={`${game.title}. ${game.description}${record ? ` Your record: ${record}.` : ""}`}>
+        <Link to={`/play/${game.slug}`} viewTransition className="row-link" aria-label={`${game.title}. ${game.description}${record ? ` Your record: ${record}.` : ""}`}>
           {body}
         </Link>
       ) : (
