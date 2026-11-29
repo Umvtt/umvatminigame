@@ -509,32 +509,237 @@ const playable: Entry[] = [
     tags: ["skill"],
     component: () => import("./moth"),
   },
+  {
+    slug: "kite", accent: "sky", art: "kite", tags: ["skill"], title: ["Kite", "Uçurtma"], description: ["Keep a kite flying through gusts by letting the line out and reeling it in.", "İpi salarak ve sararak bir uçurtmayı rüzgârda havada tut."],
+    length: ["1 min", "1 dk"],
+    howTo: [
+      ["Hold to pull the line: the kite climbs.", "Let go and it sinks.", "Stay in the shaded band for double points; don't strain the line in gusts."],
+      ["İpi çekmek için basılı tut: uçurtma yükselir.", "Bırakınca alçalır.", "Gölgeli bantta kal, puan iki katı; sert rüzgârda ipi zorlama."],
+    ],
+    record: () => num("kite:best", (b) => tx(`Best ${b} points`, `Rekor ${b} puan`)),
+    component: () => import("./kite"),
+  },
+  {
+    slug: "lockpick", accent: "neutral", art: "lock", tags: ["skill"], title: ["Lockpick", "Kilit"], description: ["Feel for each pin and set it at just the right height. Quietly.", "Her pimi hisset ve tam doğru yükseklikte sabitle. Sessizce."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["Lift the pick under a pin.", "Feel for the click at the right height.", "Set every pin to open the lock."],
+      ["Kancayı bir pimin altına getirip kaldır.", "Doğru yükseklikteki tıkı hisset.", "Kilidi açmak için tüm pimleri oturt."],
+    ],
+    record: () => num("lockpick:best", (b) => tx(`Best ${formatSeconds(b)}`, `Rekor ${formatSeconds(b)}`)),
+    component: () => import("./lockpick"),
+  },
+  {
+    slug: "ferry-dock", accent: "blue", art: "ferry", tags: ["skill"], title: ["Ferry Dock", "Vapur"], description: ["Bring the ferry in against the pier without a bump.", "Vapuru iskeleye çarpmadan yanaştır."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["Use the throttle and rudder to steer.", "Come alongside the pier slowly.", "A soft, close landing scores the most."],
+      ["Gaz ve dümenle yönlendir.", "İskeleye yavaşça yanaş.", "Yumuşak ve yakın yanaşma en çok puanı getirir."],
+    ],
+    record: () => num("ferry-dock:best", (b) => tx(`Best ${b} points`, `Rekor ${b} puan`)),
+    component: () => import("./ferry-dock"),
+  },
+  {
+    slug: "marble-maze", accent: "amber", art: "maze", tags: ["physics"], title: ["Marble Maze", "Labirent Kutusu"], description: ["Tilt the box to roll the marble to the hole, around the traps.", "Kutuyu eğ, bilyeyi tuzakların etrafından deliğe yuvarla."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["Point where the marble should roll; the box tilts.", "Steer around the holes.", "Reach the goal hole as fast as you can."],
+      ["Bilyenin gideceği yeri göster; kutu eğilir.", "Deliklerin etrafından dolaş.", "Hedef deliğe olabildiğince hızlı ulaş."],
+    ],
+    record: () => num("marble-maze:best", (b) => tx(`Best ${formatSeconds(b)}`, `Rekor ${formatSeconds(b)}`)),
+    component: () => import("./marble-maze"),
+  },
+  {
+    slug: "fold-it", accent: "rose", art: "fold", tags: ["puzzle"], title: ["Fold It", "Katla"], description: ["Fold the paper in the right order so the dots line up.", "Kâğıdı doğru sırayla katla, noktalar üst üste gelsin."],
+    length: ["3 min", "3 dk"],
+    howTo: [
+      ["Click a fold line to fold the paper.", "Fold in the right order.", "Make all the dots meet."],
+      ["Kâğıdı katlamak için bir çizgiye tıkla.", "Doğru sırayla katla.", "Bütün noktaları üst üste getir."],
+    ],
+    record: () => num("fold-it:best", (b) => tx(`Best ${formatSeconds(b)}`, `Rekor ${formatSeconds(b)}`)),
+    component: () => import("./fold-it"),
+  },
+  {
+    slug: "sand-timer", accent: "amber", art: "hourglass", tags: ["puzzle"], title: ["Sand Timer", "Kum Saati"], description: ["Measure exactly nine minutes with a 4- and a 7-minute hourglass.", "4 ve 7 dakikalık kum saatleriyle tam dokuz dakikayı ölç."],
+    length: ["3 min", "3 dk"],
+    howTo: [
+      ["Flip the hourglasses to start and stop them.", "Combine them to measure the target time.", "Use as few moves as you can."],
+      ["Kum saatlerini çevirerek başlat ve durdur.", "Birleştirerek hedef süreyi ölç.", "Olabildiğince az hamle yap."],
+    ],
+    record: () => num("sand-timer:best", (b) => tx(`Best ${b} moves`, `Rekor ${b} hamle`)),
+    component: () => import("./sand-timer"),
+  },
+  {
+    slug: "plank-bridge", accent: "green", art: "bridge", tags: ["physics"], title: ["Plank Bridge", "Köprü"], description: ["Build a bridge from a few planks that will hold a cart.", "Birkaç tahtadan bir arabayı taşıyacak köprü kur."],
+    length: ["3 min", "3 dk"],
+    howTo: [
+      ["Drag planks across the gap.", "Too long or too steep and they break.", "Get the cart across with planks to spare."],
+      ["Tahtaları boşluğun üstüne sürükle.", "Fazla uzun ya da dik olursa kırılır.", "Arabayı tahta artırarak karşıya geçir."],
+    ],
+    record: () => num("plank-bridge:best", (b) => tx(`Best ${b} points`, `Rekor ${b} puan`)),
+    component: () => import("./plank-bridge"),
+  },
+  {
+    slug: "snapshot", accent: "violet", art: "camera", tags: ["reflex"], title: ["Snapshot", "Fotoğraf"], description: ["Press the shutter at the perfect moment: bird mid-air, wings wide.", "Deklanşöre tam anında bas: kuş havada, kanatlar açık."],
+    length: ["1 min", "1 dk"],
+    howTo: [
+      ["Watch the bird.", "Click at the perfect moment: mid-air, wings wide.", "Sharp, centred shots score best."],
+      ["Kuşu izle.", "Tam anında tıkla: havada, kanatlar açık.", "Net ve ortalanmış kareler en çok puanı alır."],
+    ],
+    record: () => num("snapshot:best", (b) => tx(`Best ${b} points`, `Rekor ${b} puan`)),
+    component: () => import("./snapshot"),
+  },
+  {
+    slug: "lighthouse", accent: "sky", art: "lighthouse", tags: ["strategy"], title: ["Lighthouse", "Fener"], description: ["Sweep your beam to guide ships past the rocks at night.", "Gece gemileri kayaların arasından geçirmek için ışığını çevir."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["Move your pointer to aim the beam.", "Lit ships steer for the harbour.", "Ships in the dark may hit the rocks."],
+      ["Işığı yönlendirmek için imleci oynat.", "Işıktaki gemiler limana yönelir.", "Karanlıktaki gemiler kayalara çarpabilir."],
+    ],
+    record: () => num("lighthouse:best", (b) => tx(`Best ${b} ships`, `Rekor ${b} gemi`)),
+    component: () => import("./lighthouse"),
+  },
+  {
+    slug: "scoop", accent: "rose", art: "icecream", tags: ["skill"], title: ["Scoop", "Dondurma"], description: ["Catch falling scoops on a cone and build the tallest ice cream.", "Düşen topları külahta yakala, en uzun dondurmayı yap."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["Move the cone with your pointer.", "Catch scoops on top of the stack.", "Off-centre catches make it lean; drop three and it's over."],
+      ["Külahı imleçle oynat.", "Topları yığının tepesinde yakala.", "Kenardan yakalamak yığını eğer; üç top düşerse biter."],
+    ],
+    record: () => num("scoop:best", (b) => tx(`Best ${b} scoops`, `Rekor ${b} top`)),
+    component: () => import("./scoop"),
+  },
+  {
+    slug: "gone-fishing", accent: "teal", art: "fish", tags: ["skill"], title: ["Gone Fishing", "Balık Tut"], description: ["Cast, wait for the bite, and reel in without snapping the line.", "Olta at, vurmasını bekle, misinayı koparmadan çek."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["Cast the line.", "Wait for the bite, then hook it.", "Reel in without snapping the line."],
+      ["Oltayı at.", "Vurmasını bekle, sonra tak.", "Misinayı koparmadan çek."],
+    ],
+    record: () => num("gone-fishing:best", (b) => tx(`Best ${(b / 1000).toFixed(1)} kg`, `Rekor ${(b / 1000).toFixed(1)} kg`)),
+    component: () => import("./gone-fishing"),
+  },
+  {
+    slug: "pottery", accent: "coral", art: "vase", tags: ["perception"], title: ["Pottery", "Çömlek"], description: ["Shape clay on a spinning wheel to match the vase on the shelf.", "Dönen tornada kili raftaki vazoya benzet."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["Press on the spinning clay.", "Drag to push the wall in or out at that height.", "Match the dashed outline."],
+      ["Dönen kile bas.", "O yükseklikte duvarı içe ya da dışa sürükle.", "Kesikli çizgiye benzet."],
+    ],
+    record: () => num("pottery:best", (b) => tx(`Best ${b}% match`, `Rekor %${b} eşleşme`)),
+    component: () => import("./pottery"),
+  },
+  {
+    slug: "cat-nap", accent: "neutral", art: "cat", tags: ["patience"], title: ["Cat Nap", "Kedi Uykusu"], description: ["Tiptoe past a sleeping cat. Freeze whenever it stirs.", "Uyuyan bir kedinin yanından parmak ucunda geç. Kıpırdarsa dur."],
+    length: ["1 min", "1 dk"],
+    howTo: [
+      ["Hold to tiptoe forward.", "Freeze when the cat stirs.", "Reach the other side without waking it."],
+      ["İlerlemek için basılı tut.", "Kedi kıpırdarsa dur.", "Uyandırmadan karşıya geç."],
+    ],
+    record: () => num("cat-nap:best", (b) => tx(`Best ${formatSeconds(b)}`, `Rekor ${formatSeconds(b)}`)),
+    component: () => import("./cat-nap"),
+  },
+  {
+    slug: "bake", accent: "amber", art: "bread", tags: ["perception"], title: ["Bake", "Ekmek"], description: ["Take each loaf out at the perfect golden brown. Not a second late.", "Her somunu tam altın renginde çıkar. Bir saniye bile geç kalma."],
+    length: ["1 min", "1 dk"],
+    howTo: [
+      ["Each oven bakes a loaf.", "Click it at the perfect golden brown.", "Pale or burnt loaves cost points."],
+      ["Her fırın bir somun pişirir.", "Tam altın renginde tıkla.", "Soluk ya da yanık somunlar puan götürür."],
+    ],
+    record: () => num("bake:best", (b) => tx(`Best ${b} points`, `Rekor ${b} puan`)),
+    component: () => import("./bake"),
+  },
+  {
+    slug: "shelf-life", accent: "blue", art: "shelf", tags: ["puzzle"], title: ["Shelf Life", "Raf"], description: ["Fit odd-shaped groceries onto the shelf with no space wasted.", "Garip şekilli alışverişi rafa boşluk bırakmadan yerleştir."],
+    length: ["3 min", "3 dk"],
+    howTo: [
+      ["Pick an item from the tray; click again to rotate.", "Click where it should go on the shelf.", "Fill every gap."],
+      ["Tepsiden bir ürün seç; döndürmek için tekrar tıkla.", "Raftaki yerine tıkla.", "Bütün boşlukları doldur."],
+    ],
+    record: () => num("shelf-life:best", (b) => tx(`Best ${formatSeconds(b)}`, `Rekor ${formatSeconds(b)}`)),
+    component: () => import("./shelf-life"),
+  },
+  {
+    slug: "umbrella", accent: "sky", art: "umbrella", tags: ["reflex"], title: ["Umbrella", "Şemsiye"], description: ["Keep someone dry on a walk home through shifting rain.", "Değişen yağmurda eve yürüyen birini kuru tut."],
+    length: ["1 min", "1 dk"],
+    howTo: [
+      ["The umbrella follows your pointer.", "Wind blows the rain sideways: hold it upwind.", "Get home as dry as you can."],
+      ["Şemsiye imleci izler.", "Rüzgâr yağmuru yana savurur: rüzgâra doğru tut.", "Eve olabildiğince kuru var."],
+    ],
+    record: () => num("umbrella:best", (b) => tx(`Best ${b}% dry`, `Rekor %${b} kuru`)),
+    component: () => import("./umbrella"),
+  },
+  {
+    slug: "star-map", accent: "violet", art: "stars", tags: ["memory"], title: ["Star Map", "Takımyıldız"], description: ["See a constellation for a moment, then draw it from memory.", "Bir takımyıldızı bir an gör, sonra aklından çiz."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["Study the constellation.", "When it fades, click the stars in order.", "Draw it from memory."],
+      ["Takımyıldızı incele.", "Kaybolunca yıldızlara sırayla tıkla.", "Aklından çiz."],
+    ],
+    record: () => num("star-map:best", (b) => tx(`Best ${b} points`, `Rekor ${b} puan`)),
+    component: () => import("./star-map"),
+  },
+  {
+    slug: "snowman", accent: "sky", art: "snowman", tags: ["physics"], title: ["Snowman", "Kardan Adam"], description: ["Roll three snowballs to the right sizes and stack them.", "Üç kar topunu doğru boylarda yuvarla ve üst üste koy."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["Hold to roll a snowball; it grows faster as it gets bigger.", "Let go when it matches the dashed circle.", "Each ball must be smaller than the one below."],
+      ["Kar topu yuvarlamak için basılı tut; büyüdükçe hızlanır.", "Kesikli daireye eşit olunca bırak.", "Her top alttakinden küçük olmalı."],
+    ],
+    record: () => num("snowman:best", (b) => tx(`Best ${b} points`, `Rekor ${b} puan`)),
+    component: () => import("./snowman"),
+  },
+  {
+    slug: "watering", accent: "green", art: "watering", tags: ["strategy"], title: ["Watering", "Bahçe"], description: ["Keep a garden alive: water each plant before it wilts, but not too much.", "Bir bahçeyi yaşat: her bitkiyi solmadan sula, ama fazla değil."],
+    length: ["1 min", "1 dk"],
+    howTo: [
+      ["Click a plant to water it.", "Keep each gauge between the two marks.", "Healthy plants earn points every second."],
+      ["Sulamak için bitkiye tıkla.", "Her göstergeyi iki işaret arasında tut.", "Sağlıklı bitkiler her saniye puan kazandırır."],
+    ],
+    record: () => num("watering:best", (b) => tx(`Best ${b} points`, `Rekor ${b} puan`)),
+    component: () => import("./watering"),
+  },
+  {
+    slug: "tightrope", accent: "coral", art: "rope", tags: ["skill"], title: ["Tightrope", "İp Cambazı"], description: ["Walk the rope from one roof to the other, balancing with a pole.", "Bir çatıdan ötekine ipte yürü, sopayla dengede kal."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["The walker crosses on their own.", "Press on the side they lean towards to push them back.", "Watch out for gusts."],
+      ["Cambaz kendi yürür.", "Yattığı tarafa basarak onu geri it.", "Rüzgâra dikkat."],
+    ],
+    record: () => num("tightrope:best", (b) => tx(`Best ${formatSeconds(b)}`, `Rekor ${formatSeconds(b)}`)),
+    component: () => import("./tightrope"),
+  },
+  {
+    slug: "peekaboo", accent: "teal", art: "hide", tags: ["attention"], title: ["Peekaboo", "Saklambaç"], description: ["Spot the animals hiding in a busy pen drawing.", "Kalabalık bir çizimde saklanan hayvanları bul."],
+    length: ["1 min", "1 dk"],
+    howTo: [
+      ["Eyes peek out of the bushes.", "Click them before they hide.", "Clicking an empty bush costs a point."],
+      ["Çalılardan gözler belirir.", "Saklanmadan önce tıkla.", "Boş çalıya tıklamak bir puan götürür."],
+    ],
+    record: () => num("peekaboo:best", (b) => tx(`Best ${b} points`, `Rekor ${b} puan`)),
+    component: () => import("./peekaboo"),
+  },
+  {
+    slug: "paper-boat", accent: "blue", art: "boat", tags: ["physics"], title: ["Paper Boat", "Kâğıt Gemi"], description: ["Blow a paper boat down a stream, around rocks and whirlpools.", "Kâğıttan bir gemiyi üfleyerek dereden aşağı, kayaların ve girdapların etrafından geçir."],
+    length: ["2 min", "2 dk"],
+    howTo: [
+      ["Tap beside the boat to blow it the other way.", "Dodge rocks, banks and whirlpools.", "Collect leaves for bonus distance."],
+      ["Gemiyi öbür yana üflemek için yanına dokun.", "Kayalardan, kıyıdan ve girdaplardan kaç.", "Ek mesafe için yaprak topla."],
+    ],
+    record: () => num("paper-boat:best", (b) => tx(`Best ${b} m`, `Rekor ${b} m`)),
+    component: () => import("./paper-boat"),
+  },
 ];
 
 /** Planned games: listed under "On the way" until they're built. */
 const planned: Entry[] = [
-  { slug: "kite", accent: "sky", art: "kite", tags: ["skill"], title: ["Kite", "Uçurtma"], description: ["Keep a kite flying through gusts by letting the line out and reeling it in.", "İpi salarak ve sararak bir uçurtmayı rüzgârda havada tut."] },
-  { slug: "lockpick", accent: "neutral", art: "lock", tags: ["skill"], title: ["Lockpick", "Kilit"], description: ["Feel for each pin and set it at just the right height. Quietly.", "Her pimi hisset ve tam doğru yükseklikte sabitle. Sessizce."] },
-  { slug: "ferry-dock", accent: "blue", art: "ferry", tags: ["skill"], title: ["Ferry Dock", "Vapur"], description: ["Bring the ferry in against the pier without a bump.", "Vapuru iskeleye çarpmadan yanaştır."] },
-  { slug: "marble-maze", accent: "amber", art: "maze", tags: ["physics"], title: ["Marble Maze", "Labirent Kutusu"], description: ["Tilt the box to roll the marble to the hole, around the traps.", "Kutuyu eğ, bilyeyi tuzakların etrafından deliğe yuvarla."] },
-  { slug: "fold-it", accent: "rose", art: "fold", tags: ["puzzle"], title: ["Fold It", "Katla"], description: ["Fold the paper in the right order so the dots line up.", "Kâğıdı doğru sırayla katla, noktalar üst üste gelsin."] },
-  { slug: "sand-timer", accent: "amber", art: "hourglass", tags: ["puzzle"], title: ["Sand Timer", "Kum Saati"], description: ["Measure exactly nine minutes with a 4- and a 7-minute hourglass.", "4 ve 7 dakikalık kum saatleriyle tam dokuz dakikayı ölç."] },
-  { slug: "plank-bridge", accent: "green", art: "bridge", tags: ["physics"], title: ["Plank Bridge", "Köprü"], description: ["Build a bridge from a few planks that will hold a cart.", "Birkaç tahtadan bir arabayı taşıyacak köprü kur."] },
-  { slug: "snapshot", accent: "violet", art: "camera", tags: ["reflex"], title: ["Snapshot", "Fotoğraf"], description: ["Press the shutter at the perfect moment: bird mid-air, wings wide.", "Deklanşöre tam anında bas: kuş havada, kanatlar açık."] },
-  { slug: "lighthouse", accent: "sky", art: "lighthouse", tags: ["strategy"], title: ["Lighthouse", "Fener"], description: ["Sweep your beam to guide ships past the rocks at night.", "Gece gemileri kayaların arasından geçirmek için ışığını çevir."] },
-  { slug: "scoop", accent: "rose", art: "icecream", tags: ["skill"], title: ["Scoop", "Dondurma"], description: ["Catch falling scoops on a cone and build the tallest ice cream.", "Düşen topları külahta yakala, en uzun dondurmayı yap."] },
-  { slug: "gone-fishing", accent: "teal", art: "fish", tags: ["skill"], title: ["Gone Fishing", "Balık Tut"], description: ["Cast, wait for the bite, and reel in without snapping the line.", "Olta at, vurmasını bekle, misinayı koparmadan çek."] },
-  { slug: "pottery", accent: "coral", art: "vase", tags: ["perception"], title: ["Pottery", "Çömlek"], description: ["Shape clay on a spinning wheel to match the vase on the shelf.", "Dönen tornada kili raftaki vazoya benzet."] },
-  { slug: "cat-nap", accent: "neutral", art: "cat", tags: ["patience"], title: ["Cat Nap", "Kedi Uykusu"], description: ["Tiptoe past a sleeping cat. Freeze whenever it stirs.", "Uyuyan bir kedinin yanından parmak ucunda geç. Kıpırdarsa dur."] },
-  { slug: "bake", accent: "amber", art: "bread", tags: ["perception"], title: ["Bake", "Ekmek"], description: ["Take each loaf out at the perfect golden brown. Not a second late.", "Her somunu tam altın renginde çıkar. Bir saniye bile geç kalma."] },
-  { slug: "shelf-life", accent: "blue", art: "shelf", tags: ["puzzle"], title: ["Shelf Life", "Raf"], description: ["Fit odd-shaped groceries onto the shelf with no space wasted.", "Garip şekilli alışverişi rafa boşluk bırakmadan yerleştir."] },
-  { slug: "umbrella", accent: "sky", art: "umbrella", tags: ["reflex"], title: ["Umbrella", "Şemsiye"], description: ["Keep someone dry on a walk home through shifting rain.", "Değişen yağmurda eve yürüyen birini kuru tut."] },
-  { slug: "star-map", accent: "violet", art: "stars", tags: ["memory"], title: ["Star Map", "Takımyıldız"], description: ["See a constellation for a moment, then draw it from memory.", "Bir takımyıldızı bir an gör, sonra aklından çiz."] },
-  { slug: "snowman", accent: "sky", art: "snowman", tags: ["physics"], title: ["Snowman", "Kardan Adam"], description: ["Roll three snowballs to the right sizes and stack them.", "Üç kar topunu doğru boylarda yuvarla ve üst üste koy."] },
-  { slug: "watering", accent: "green", art: "watering", tags: ["strategy"], title: ["Watering", "Bahçe"], description: ["Keep a garden alive: water each plant before it wilts, but not too much.", "Bir bahçeyi yaşat: her bitkiyi solmadan sula, ama fazla değil."] },
-  { slug: "tightrope", accent: "coral", art: "rope", tags: ["skill"], title: ["Tightrope", "İp Cambazı"], description: ["Walk the rope from one roof to the other, balancing with a pole.", "Bir çatıdan ötekine ipte yürü, sopayla dengede kal."] },
-  { slug: "peekaboo", accent: "teal", art: "hide", tags: ["attention"], title: ["Peekaboo", "Saklambaç"], description: ["Spot the animals hiding in a busy pen drawing.", "Kalabalık bir çizimde saklanan hayvanları bul."] },
-  { slug: "paper-boat", accent: "blue", art: "boat", tags: ["physics"], title: ["Paper Boat", "Kâğıt Gemi"], description: ["Blow a paper boat down a stream, around rocks and whirlpools.", "Kâğıttan bir gemiyi üfleyerek dereden aşağı, kayaların ve girdapların etrafından geçir."] },
+  { slug: "hot-air", accent: "coral", art: "balloon", tags: ["physics"], title: ["Hot Air", "Balon"], description: ["Burn and vent a hot-air balloon to ride the right winds home.", "Doğru rüzgârı yakalamak için balonu ısıt ya da havasını sal."] },
+  { slug: "jigsaw", accent: "teal", art: "jigsaw", tags: ["puzzle"], title: ["Jigsaw", "Yapboz"], description: ["A small puzzle with pieces that only fit one way. Against the clock.", "Parçaları tek bir şekilde oturan küçük bir yapboz. Zamana karşı."] },
+  { slug: "darts", accent: "rose", art: "darts", tags: ["skill"], title: ["Darts", "Dart"], description: ["Your hand sways a little. Throw when it settles on the bullseye.", "Elin biraz sallanıyor. Tam ortaya oturduğu an at."] },
+  { slug: "beekeeper", accent: "amber", art: "bee", tags: ["strategy"], title: ["Beekeeper", "Arıcı"], description: ["Send bees to the flowers in bloom before the honey runs dry.", "Bal bitmeden arıları açan çiçeklere yolla."] },
+  { slug: "sewing", accent: "violet", art: "needle", tags: ["skill"], title: ["Sewing", "Dikiş"], description: ["Follow the dashed line with neat, even stitches.", "Kesikli çizgiyi düzgün ve eşit dikişlerle izle."] },
+  { slug: "lantern", accent: "amber", art: "lantern", tags: ["calm"], title: ["Lanterns", "Fenerler"], description: ["Light a row of paper lanterns in the order they were shown.", "Bir sıra kâğıt feneri gösterildikleri sırayla yak."] },
+  { slug: "tea-leaves", accent: "green", art: "cup", tags: ["luck"], title: ["Tea Leaves", "Fal"], description: ["Read the shapes in the cup. Every reading tells a short story.", "Fincandaki şekilleri oku. Her fal kısa bir hikâye anlatır."] },
 ];
 
 export const games: Game[] = [...playable, ...planned].map(make);
