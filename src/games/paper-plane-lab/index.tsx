@@ -3,6 +3,9 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { prefersReducedMotion } from "../../hooks/useReducedMotion";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { drawSprite, loadSprites } from "../../lib/sprites";
+
+loadSprites(["plane"]);
 import { tx } from "../../lib/i18n";
 
 export const BEST_KEY = "paper-plane-lab:best";
@@ -186,26 +189,22 @@ export default function PaperPlaneLab() {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-th);
-    ctx.fillStyle = bg2;
-    ctx.strokeStyle = fg;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(len * 0.55, 0);
-    ctx.lineTo(-len * 0.45, -len * (0.18 + set.wing * 0.12));
-    ctx.lineTo(-len * 0.3, 0);
-    ctx.lineTo(-len * 0.45, len * 0.12);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(len * 0.55, 0);
-    ctx.lineTo(-len * 0.3, 0);
-    ctx.stroke();
+    // the pen-drawn plane; bigger wings draw a bit taller
+    ctx.save();
+    ctx.scale(1, 0.8 + set.wing * 0.45);
+    if (!drawSprite(ctx, "plane", 0, 0, len * 2.3)) {
+      ctx.fillStyle = bg2;
+      ctx.beginPath();
+      ctx.moveTo(len * 0.55, 0);
+      ctx.lineTo(-len * 0.45, -len * 0.2);
+      ctx.lineTo(-len * 0.45, len * 0.12);
+      ctx.fill();
+    }
+    ctx.restore();
     // the paperclip on the nose shows its weight
     ctx.fillStyle = accent;
     ctx.beginPath();
-    ctx.arc(len * 0.42, 0, 1.5 + set.nose * 3, 0, Math.PI * 2);
+    ctx.arc(len * 0.9, 0, 1.5 + set.nose * 3, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
     // landing label

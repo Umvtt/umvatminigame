@@ -3,6 +3,7 @@ import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { gameArt } from "../../lib/sprites";
 import { tx } from "../../lib/i18n";
 
 const TARGETS = [10, 30, 60] as const;
@@ -116,7 +117,7 @@ export default function InternalClock() {
   if (phase === "running") {
     return (
       <div className="ic ic-running">
-        <div className="ic-orb" aria-hidden><i /><i /><i /></div>
+        <div className="ic-orb" aria-hidden><i /><i /><i /><img className="ic-watch ink" src={gameArt("stopwatch")} alt="" draggable={false} /></div>
         <p className="ic-say">{tx(<>Counting. Silently. Stop at exactly <strong>{target} seconds</strong>.</>, <>Sessizce say. Tam <strong>{target}. saniyede</strong> durdur.</>)}</p>
         <button ref={stopBtn} type="button" className="button button-lg ic-stop" onClick={stop}>{tx("Stop", "Durdur")}</button>
         <p className="mono ic-hint">{tx("Space or Enter also stops it. No peeking at clocks.", "Boşluk ya da Enter da durdurur. Saate bakmak yok.")}</p>

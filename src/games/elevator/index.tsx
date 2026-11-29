@@ -3,6 +3,7 @@ import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { gameArt } from "../../lib/sprites";
 import { tx } from "../../lib/i18n";
 
 type Flags = Record<string, boolean>;
@@ -173,66 +174,23 @@ const MOOD_LABEL = (): Record<string, string> => tx(
   { comfortable: "Rahat", fine: "İdare eder", uneasy: "Huzursuz", unbearable: "Dayanılmaz" },
 );
 
-/** The elevator, the stranger and their plant. The stranger's face follows the awkwardness. */
+/** The elevator, the stranger and their plant, as layered pen drawings. The stranger's face follows the awkwardness. */
 function Scene({ floor, open, awk, laughing }: { floor: number; open: boolean; awk: number; laughing: boolean }) {
   const m = laughing ? "laugh" : mood(awk);
-  const mouth = {
-    laugh: "M291 126 Q300 136 309 126 Z",
-    comfortable: "M292 126 Q300 132 308 126",
-    fine: "M293 128 H307",
-    uneasy: "M293 129 Q300 126 307 129",
-    unbearable: "M292 128 Q296 125 300 128 T308 128",
-  }[m];
   return (
-    <svg className="elv-scene-art" viewBox="0 0 400 300" aria-hidden>
-      <defs>
-        <linearGradient id="elv-steel" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#c9ced3" />
-          <stop offset="0.35" stopColor="#eef1f3" />
-          <stop offset="0.6" stopColor="#d4d9dd" />
-          <stop offset="1" stopColor="#b9bfc5" />
-        </linearGradient>
-      </defs>
-      {/* floor indicator */}
-      <rect className="elv-ind" x="70" y="12" width="120" height="26" rx="3" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <circle key={i} className={`elv-ind-dot ${i + 1 === floor ? "is-on" : i + 1 < floor ? "is-past" : ""}`} cx={80 + i * 9.1} cy="25" r="2.4" />
+    <div className="elv-scene-art" aria-hidden>
+      <div className="elv-ind">
+        {Array.from({ length: 12 }, (_, i) => (
+          <i key={i} className={`${i + 1 === floor ? "is-on" : i + 1 < floor ? "is-past" : ""}`} />
+        ))}
+      </div>
+      <img className="elv-layer ink" src={gameArt("elv-frame")} alt="" draggable={false} />
+      <img className={`elv-layer elv-door left ink ${open ? "is-open" : ""}`} src={gameArt("elv-door-l")} alt="" draggable={false} />
+      <img className={`elv-layer elv-door right ink ${open ? "is-open" : ""}`} src={gameArt("elv-door-r")} alt="" draggable={false} />
+      {(["comfortable", "fine", "uneasy", "unbearable", "laugh"] as const).map((k) => (
+        <img key={k} className={`elv-layer elv-stranger ink ${k === m ? "is-on" : ""}`} src={gameArt(`elv-stranger-${k}`)} alt="" draggable={false} />
       ))}
-      {/* doorway and doors */}
-      <rect className="elv-frame" x="50" y="48" width="160" height="232" />
-      <g className="elv-corridor">
-        <path d="M60 270 L120 210 H140 L200 270" />
-        <path d="M120 210 V90 H140 V210" />
-      </g>
-      <g clipPath="url(#elv-clip)">
-        <rect className={`elv-door left ${open ? "is-open" : ""}`} x="52" y="50" width="78" height="228" />
-        <rect className={`elv-door right ${open ? "is-open" : ""}`} x="130" y="50" width="78" height="228" />
-      </g>
-      <clipPath id="elv-clip"><rect x="52" y="50" width="156" height="228" /></clipPath>
-      {/* call panel */}
-      <rect className="elv-panel-art" x="224" y="140" width="14" height="40" rx="2" />
-      <circle className="elv-btn" cx="231" cy="152" r="3" />
-      <circle className="elv-btn" cx="231" cy="168" r="3" />
-      {/* the stranger */}
-      <g className={`elv-stranger mood-${m}`}>
-        <path className="elv-body" d="M268 280 C266 220 272 168 300 160 C328 168 334 220 332 280" />
-        <circle className="elv-head" cx="300" cy="120" r="20" />
-        <circle className="elv-eye" cx={m === "uneasy" || m === "unbearable" ? 295 : 293} cy="117" r="1.8" />
-        <circle className="elv-eye" cx={m === "uneasy" || m === "unbearable" ? 307 : 307} cy="117" r="1.8" />
-        <path className="elv-mouth" d={mouth} />
-        {m === "unbearable" && <path className="elv-sweat" d="M318 108 q3 5 0 8 q-3 -3 0 -8" />}
-        {/* the very large plant */}
-        <path className="elv-pot" d="M282 214 H322 L317 246 H287 Z" />
-        <g className="elv-plant">
-          <path d="M302 214 C300 186 296 160 286 132" />
-          <path className="elv-leaf" d="M286 132 C262 126 246 104 250 82 C272 86 288 106 286 132 Z" />
-          <path className="elv-leaf" d="M304 186 C326 176 346 152 344 128 C320 132 304 158 304 186 Z" />
-          <path className="elv-leaf" d="M300 204 C278 200 258 186 254 166 C276 166 296 182 300 204 Z" />
-        </g>
-        <path className="elv-arm" d="M276 190 C270 206 276 220 286 226 M324 190 C330 206 324 220 314 226" />
-      </g>
-      <path className="elv-floorline" d="M10 280 H390" />
-    </svg>
+    </div>
   );
 }
 

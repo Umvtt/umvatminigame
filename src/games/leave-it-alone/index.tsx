@@ -4,6 +4,7 @@ import { clock } from "../../lib/format";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
 import { readNumber, writeJSON } from "../../lib/storage";
+import { gameArt } from "../../lib/sprites";
 import { GROWN_KEY, STAGES, stageIndex } from "./stages";
 import { tx } from "../../lib/i18n";
 
@@ -21,73 +22,25 @@ const STAGE_NEWS = () => tx(
 const save = (v: number) => writeJSON(GROWN_KEY, Math.round(v));
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** The plant, drawn from how long it has grown (in seconds of stillness). */
+/** The plant: one pen drawing per stage, cross-fading as it grows, swelling a little within a stage. */
 function Plant({ g }: { g: number }) {
-  const stem = 10 + clamp01(g / 480) * 150;
-  const base = 214;
-  const top = base - stem;
-  const lean = Math.min(9, g / 45);
-  const stemPath = `M110 ${base} C110 ${base - stem * 0.35} ${110 - lean} ${base - stem * 0.7} 110 ${top}`;
-  // first leaf at 40s, then another every minute or so, up to six
-  const pairs = g < 40 ? 0 : Math.min(6, Math.floor((g - 40) / 65) + 1);
-  const bud = clamp01((g - 300) / 180);
-  const bloom = clamp01((g - 480) / 240);
-
+  const stages = STAGES();
+  const idx = stageIndex(g);
+  const next = stages[idx + 1];
+  const within = next ? clamp01((g - stages[idx][0]) / (next[0] - stages[idx][0])) : 1;
   return (
-    <svg className="plant" viewBox="0 0 220 300" aria-hidden>
-      {/* pot */}
-      <path className="pot" d="M66 220 H154 L145 282 H75 Z" />
-      <path className="pot-rim" d="M60 214 H160 V224 H60 Z" />
-      <path className="pot-line" d="M71 246 H149" />
-      <ellipse className="soil" cx="110" cy="216" rx="46" ry="3.5" />
-      {g < 20 ? (
-        <g className="seed-wrap">
-          <ellipse className="seed" cx="110" cy="213" rx={4 + g / 10} ry={3 + g / 14} />
-          <path className="seed-line" d={`M110 ${210 - g / 6} v-2`} />
-        </g>
-      ) : (
-        <g className="plant-body">
-          <path className="stem" d={stemPath} />
-          {Array.from({ length: pairs }, (_, i) => {
-            const y = base - 10 - (i + 1) * (stem / 7.5);
-            const s = 0.6 + clamp01((g - 40 - i * 65) / 160) * 0.75 - i * 0.05;
-            const side = i % 2 ? 1 : -1;
-            return (
-              <g key={i} className="leaf-wrap" transform={`translate(${110 - lean * (1 - (i + 1) / 7) * 0.6} ${y}) scale(${side * s} ${s}) rotate(${-8 + i * 3})`}>
-                <g className="leaf-in">
-                  <path className="leaf" d="M0 0 C8 -2 24 -10 28 -24 C13 -24 2 -13 0 0 Z" />
-                  <path className="vein" d="M1 -1 C9 -7 17 -14 25 -22" />
-                </g>
-              </g>
-            );
-          })}
-          {g < 110 && (
-            <g transform={`translate(110 ${top + 4}) scale(${Math.min(1, 0.4 + g / 120)})`}>
-              <path className="leaf" d="M0 0 C-6 -4 -13 -12 -11 -19 C-4 -15 0 -8 0 0 Z" />
-              <path className="leaf" d="M0 0 C6 -4 13 -12 11 -19 C4 -15 0 -8 0 0 Z" />
-            </g>
-          )}
-          {bud > 0 && bloom === 0 && <ellipse className="bud" cx="110" cy={top - 5} rx={3 + bud * 5} ry={4 + bud * 9} />}
-          {bloom > 0 && (
-            <g transform={`translate(110 ${top - 6})`} className="flower">
-              {Array.from({ length: 8 }, (_, i) => (
-                <ellipse
-                  key={i}
-                  className={`petal ${i % 2 ? "back" : ""}`}
-                  rx={4 + bloom * 5.5}
-                  ry={8 + bloom * 13}
-                  transform={`rotate(${(i * 360) / 8 + 22}) translate(0 ${-(6 + bloom * 13)})`}
-                />
-              ))}
-              <circle className="pistil" r={4 + bloom * 3.5} />
-            </g>
-          )}
-          {g >= 720 && Array.from({ length: 3 }, (_, i) => (
-            <ellipse key={i} className="falling" style={{ animationDelay: `${i * 2.3}s` }} cx={102 + i * 9} cy={top} rx="3" ry="6" />
-          ))}
-        </g>
-      )}
-    </svg>
+    <div className="plant" aria-hidden>
+      {stages.map((_, k) => (
+        <img
+          key={k}
+          className={`plant-stage ink ${k === idx ? "is-on" : ""}`}
+          src={gameArt(`plant-${k}`)}
+          alt=""
+          draggable={false}
+          style={k === idx ? { transform: `scale(${0.96 + within * 0.04})` } : undefined}
+        />
+      ))}
+    </div>
   );
 }
 
