@@ -3,7 +3,9 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, ink, label, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+
+loadSprites(["bubble", "bubble-tough"]);
 
 export const BEST_KEY = "bubble-wrap:best";
 const TIME = 45;
@@ -106,6 +108,11 @@ function Sheet({ onEnd }: { onEnd: (score: number, best: number) => void }) {
         if (b.popped) {
           g.strokeStyle = t.muted; g.lineWidth = 1.2; g.beginPath();
           g.moveTo(x - r * 0.8, y); g.lineTo(x - r * 0.3, y - r * 0.3); g.lineTo(x, y + r * 0.2); g.lineTo(x + r * 0.4, y - r * 0.25); g.lineTo(x + r * 0.8, y + 0.1 * r); g.stroke();
+          continue;
+        }
+        if (drawSprite(g, b.kind === "t" ? "bubble-tough" : "bubble", x, y, r * 2.35)) {
+          if (b.kind === "x") { g.fillStyle = "rgba(224,72,60,0.45)"; g.beginPath(); circle(g, x, y, r * 0.95); g.fill(); }
+          if (b.kind === "t" && b.hits) { g.strokeStyle = t.fg; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - r * 0.4, y - r * 0.2); g.lineTo(x, y + r * 0.1); g.lineTo(x + r * 0.35, y - r * 0.25); g.stroke(); }
           continue;
         }
         const fill = b.kind === "x" ? (t.dark ? "#5a1f1f" : "#f6c9c4") : t.surface;

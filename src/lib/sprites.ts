@@ -65,3 +65,11 @@ export function drawSprite(ctx: CanvasRenderingContext2D, name: string, x: numbe
   }
   return true;
 }
+
+/** Draw a sprite stretched into a box (for blocks, branches and other things that change size). */
+export function drawSpriteRect(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, w: number, h: number, dark?: boolean) {
+  const im = sprite(name, dark);
+  if (!im) return false;
+  ctx.drawImage(im, x, y, w, h);
+  return true;
+}

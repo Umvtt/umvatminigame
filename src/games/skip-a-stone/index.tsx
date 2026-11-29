@@ -3,7 +3,9 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { ink, label, saveBest, readBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
+import { drawSprite, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
+
+loadSprites(["stone-flat", "stone-lumpy", "stone-round"]);
 
 export const BEST_KEY = "skip-a-stone:best";
 const THROWS = 5;
@@ -91,10 +93,10 @@ function Lake({ onThrow, throwNo }: { onThrow: (skips: number) => void; throwNo:
       const st = s.current;
       if (phase === "fly" || phase === "result") {
         c.save(); c.translate(st.x, st.y); c.rotate(Math.sin(st.spin) * 0.1);
-        ink(c, t, () => c.ellipse(0, 0, stone.rx, stone.ry, 0, 0, Math.PI * 2), t.dark ? "#6b7078" : "#a4a8ae");
+        if (!drawSprite(c, `stone-${stone.id === "mid" ? "lumpy" : stone.id}`, 0, 0, stone.rx * 2.6)) ink(c, t, () => c.ellipse(0, 0, stone.rx, stone.ry, 0, 0, Math.PI * 2), t.dark ? "#6b7078" : "#a4a8ae");
         c.restore();
       } else {
-        ink(c, t, () => c.ellipse(70, water - 45, stone.rx, stone.ry, -(phase === "power" ? angle.current * 0.8 : 0), 0, Math.PI * 2), t.dark ? "#6b7078" : "#a4a8ae");
+        if (!drawSprite(c, `stone-${stone.id === "mid" ? "lumpy" : stone.id}`, 70, water - 45, stone.rx * 2.6, phase === "power" ? angle.current * 0.8 : 0)) ink(c, t, () => c.ellipse(70, water - 45, stone.rx, stone.ry, -(phase === "power" ? angle.current * 0.8 : 0), 0, Math.PI * 2), t.dark ? "#6b7078" : "#a4a8ae");
       }
       // meters
       if (phase === "angle" || phase === "power") {

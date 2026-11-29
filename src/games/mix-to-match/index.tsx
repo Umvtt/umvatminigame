@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { readBest, saveBest } from "../_kit";
+import { gameArt, readBest, saveBest } from "../_kit";
 
 export const BEST_KEY = "mix-to-match:best";
 const CARDS = 5;
@@ -134,7 +134,7 @@ export default function MixToMatch() {
       <div className="mix-pots" role="group" aria-label={tx("Paints", "Boyalar")}>
         {PAINTS.map((p) => (
           <button key={p.id} type="button" className="mix-pot" onClick={() => add(p.id)} disabled={used >= MAX_DROPS || shown !== null} aria-label={tx(`Add a drop of ${p.en.toLowerCase()}`, `Bir damla ${p.tr.toLocaleLowerCase("tr")} ekle`)}>
-            <i style={{ background: p.hex }} />
+            <span className="mix-jar"><img className="ink" src={gameArt("potjar")} alt="" draggable={false} /><i style={{ background: p.hex }} /></span>
             <span className="mono">{tx(p.en, p.tr)}</span>
             {drops[p.id] ? <b className="mono">×{drops[p.id]}</b> : null}
           </button>

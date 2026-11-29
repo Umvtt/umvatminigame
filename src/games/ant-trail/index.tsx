@@ -3,7 +3,9 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, ink, label, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, drawSpriteRect, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+
+loadSprites(["ant", "crumb", "anthill", "puddle", "anthouse", "spider"]);
 
 export const BEST_KEY = "ant-trail:best";
 const ANTS = 12;
@@ -98,16 +100,17 @@ function Field({ level, onDone }: { level: number; onDone: (saved: number) => vo
       if (!c || !t || !size.w) return;
       c.clearRect(0, 0, size.w, size.h);
       const g = geo();
-      for (const q of g.puddles) ink(c, t, () => circle(c, q.x, q.y, q.r), t.dark ? "#1d3550" : "#cfe3f2");
+      for (const q of g.puddles) { if (!drawSpriteRect(c, "puddle", q.x - q.r * 1.12, q.y - q.r * 1.12, q.r * 2.24, q.r * 2.24)) ink(c, t, () => circle(c, q.x, q.y, q.r), t.dark ? "#1d3550" : "#cfe3f2"); }
       // trail preview
       const path = [g.nest, ...crumbs.current, g.home];
       c.setLineDash([3, 6]); c.strokeStyle = t.muted; c.lineWidth = 1.2; c.beginPath();
       path.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.stroke(); c.setLineDash([]);
-      ink(c, t, () => { c.ellipse(g.nest.x, g.nest.y + 8, 30, 18, 0, Math.PI, 0); c.closePath(); }, "#b98c55");
-      ink(c, t, () => { c.moveTo(g.home.x - 26, g.home.y + 18); c.lineTo(g.home.x, g.home.y - 18); c.lineTo(g.home.x + 26, g.home.y + 18); c.closePath(); }, t.soft);
+      if (!drawSprite(c, "anthill", g.nest.x, g.nest.y - 6, 84)) ink(c, t, () => { c.ellipse(g.nest.x, g.nest.y + 8, 30, 18, 0, Math.PI, 0); c.closePath(); }, "#b98c55");
+      if (!drawSprite(c, "anthouse", g.home.x, g.home.y - 4, 66)) ink(c, t, () => { c.moveTo(g.home.x - 26, g.home.y + 18); c.lineTo(g.home.x, g.home.y - 18); c.lineTo(g.home.x + 26, g.home.y + 18); c.closePath(); }, t.soft);
       label(c, tx("home", "yuva"), g.home.x, g.home.y + 32, t.muted, 11);
-      crumbs.current.forEach((q, i) => { ink(c, t, () => { c.moveTo(q.x - 6, q.y - 4); c.lineTo(q.x + 6, q.y - 5); c.lineTo(q.x + 5, q.y + 5); c.lineTo(q.x - 5, q.y + 4); c.closePath(); }, "#f3dca0", 1.4); label(c, String(i + 1), q.x, q.y - 14, t.muted, 10); });
+      crumbs.current.forEach((q, i) => { drawSprite(c, "crumb", q.x, q.y, 22); label(c, String(i + 1), q.x, q.y - 14, t.muted, 10); });
       for (const s of g.spiders) {
+        if (drawSprite(c, "spider", s.x, s.y, 46)) continue;
         c.strokeStyle = t.fg; c.lineWidth = 1.4; c.beginPath();
         for (let k = 0; k < 4; k++) { const dy = -6 + k * 4; c.moveTo(s.x - 4, s.y + dy); c.lineTo(s.x - 16, s.y + dy * 2); c.moveTo(s.x + 4, s.y + dy); c.lineTo(s.x + 16, s.y + dy * 2); }
         c.stroke();
@@ -115,6 +118,7 @@ function Field({ level, onDone }: { level: number; onDone: (saved: number) => vo
       }
       for (const a of ants.current) {
         if (!a.alive || a.home) continue;
+        if (drawSprite(c, "ant", a.x, a.y, 24, a.a)) continue;
         c.save(); c.translate(a.x, a.y); c.rotate(a.a);
         c.fillStyle = t.fg; c.beginPath(); c.ellipse(-5, 0, 4, 3, 0, 0, Math.PI * 2); c.ellipse(1, 0, 2.4, 2, 0, 0, Math.PI * 2); c.ellipse(6, 0, 2.6, 2.4, 0, 0, Math.PI * 2); c.fill();
         c.strokeStyle = t.fg; c.lineWidth = 1; c.beginPath(); for (const x of [-3, 1, 4]) { c.moveTo(x, 0); c.lineTo(x - 2, -6); c.moveTo(x, 0); c.lineTo(x - 2, 6); } c.stroke();

@@ -3,7 +3,9 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { hatch, ink, label, rr, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { drawSpriteRect, hatch, ink, label, loadSprites, readBest, rr, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+
+loadSprites(["book", "box", "crate"]);
 
 export const BEST_KEY = "stack-it:best";
 const H = 26; // block height
@@ -89,6 +91,7 @@ function Tower({ onEnd }: { onEnd: (h: number) => void }) {
       g.save();
       g.translate(0, cam.current);
       const block = (x: number, y: number, w: number, kind: number) => {
+        if (drawSpriteRect(g, ["book", "box", "crate", "book"][kind], x - 2, y - 1, w + 4, H)) return;
         const p = () => rr(g, x, y, w, H - 2, 3);
         const fill = [t.surface, t.soft, t.surface, t.surface][kind];
         ink(g, t, p, fill);
@@ -131,7 +134,7 @@ export default function StackIt() {
         onReplay={() => { setEnd(null); setKey(key + 1); }}
         share={tx(`Doodad · Stack It: ${end.h} blocks high.`, `Doodad · Üst Üste: ${end.h} blok yükseklik.`)}
       >
-        <p className="lede">{tx(`Your best is ${readBest(BEST_KEY)}. Three perfect drops in a row make the block grow back a little.`, `Rekorun ${readBest(BEST_KEY)}. Üst üste üç kusursuz bırakış bloğu biraz büyütür.`)}</p>
+        <p className="lede">{readBest(BEST_KEY) !== null ? tx(`Your best is ${readBest(BEST_KEY)}. `, `Rekorun ${readBest(BEST_KEY)}. `) : ""}{tx("Three perfect drops in a row make the block grow back a little.", "Üst üste üç kusursuz bırakış bloğu biraz büyütür.")}</p>
       </Result>
     );
   }

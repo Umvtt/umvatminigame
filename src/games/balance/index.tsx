@@ -86,7 +86,7 @@ function Stage({ onEnd }: { onEnd: (s: number) => void }) {
       g.save();
       g.translate(hx, by);
       g.rotate(s.th);
-      if (!drawSprite(g, "broom", 0, -L * 0.62, L * 1.5)) {
+      if (!drawSprite(g, "broom", 0, -L * 0.75, L * 1.5)) {
         ink(g, t, () => g.roundRect(-4, -L, 8, L, 4), "#b07a45");
         const head = () => { g.moveTo(-34, -L - 46); g.lineTo(34, -L - 46); g.lineTo(22, -L + 2); g.lineTo(-22, -L + 2); g.closePath(); };
         ink(g, t, head, "#e2c065");

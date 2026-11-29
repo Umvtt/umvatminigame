@@ -3,7 +3,9 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, ink, label, rand, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, drawSpriteRect, ink, label, loadSprites, rand, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+
+loadSprites(["moth-a", "moth-b", "bat", "lamp", "branch"]);
 
 export const BEST_KEY = "moth:best";
 
@@ -79,10 +81,14 @@ function Night({ onEnd }: { onEnd: (m: number) => void }) {
         if (l.taken) continue;
         const g = c.createRadialGradient(l.x, l.y, 2, l.x, l.y, 46); g.addColorStop(0, "rgba(255,231,163,.75)"); g.addColorStop(1, "rgba(255,231,163,0)");
         c.fillStyle = g; c.beginPath(); circle(c, l.x, l.y, 46); c.fill();
-        ink(c, t, () => circle(c, l.x, l.y, 8), "#fff3c4", 1.4);
+        if (!drawSprite(c, "lamp", l.x, l.y, 42)) ink(c, t, () => circle(c, l.x, l.y, 8), "#fff3c4", 1.4);
       }
       for (const b of branches.current) {
         const top = b.gapY - b.gap / 2, bot = b.gapY + b.gap / 2;
+        if (drawSpriteRect(c, "branch", b.x - 30, -6, 60, top + 6)) {
+          c.save(); c.translate(b.x, (bot + size.h) / 2); c.scale(1, -1); drawSpriteRect(c, "branch", -30, -(size.h - bot) / 2 - 6, 60, size.h - bot + 12); c.restore();
+          continue;
+        }
         ink(c, t, () => { c.moveTo(b.x - 10, -4); c.lineTo(b.x + 10, -4); c.lineTo(b.x + 6, top); c.lineTo(b.x - 6, top); c.closePath(); }, "#6b4a2b", 1.6);
         ink(c, t, () => { c.moveTo(b.x - 10, size.h + 4); c.lineTo(b.x + 10, size.h + 4); c.lineTo(b.x + 6, bot); c.lineTo(b.x - 6, bot); c.closePath(); }, "#6b4a2b", 1.6);
         ink(c, t, () => c.ellipse(b.x + 14, top - 16, 12, 5, -0.5, 0, Math.PI * 2), "#4c9a3c", 1.2);
@@ -90,16 +96,19 @@ function Night({ onEnd }: { onEnd: (m: number) => void }) {
       }
       for (const b of bats.current) {
         const y = b.y + Math.sin(b.ph) * 40, f = Math.sin(b.ph * 4) * 8;
+        if (drawSprite(c, "bat", b.x, y, 58, Math.sin(b.ph * 4) * 0.12)) continue;
         ink(c, t, () => { c.moveTo(b.x, y); c.lineTo(b.x - 22, y - 8 - f); c.lineTo(b.x - 14, y + 2); c.lineTo(b.x - 6, y + 4); c.moveTo(b.x, y); c.lineTo(b.x + 22, y - 8 - f); c.lineTo(b.x + 14, y + 2); c.lineTo(b.x + 6, y + 4); }, t.fg, 1.4);
         ink(c, t, () => circle(c, b.x, y, 6), t.fg);
       }
       // the moth
       const w = 10 + Math.sin(s.flap) * 6;
+      if (drawSprite(c, Math.sin(s.flap) > 0 ? "moth-a" : "moth-b", s.x, s.y, 48, Math.PI / 2 + Math.max(-0.4, Math.min(0.4, s.vy / 500)))) { /* drawn */ } else {
       c.save(); c.translate(s.x, s.y);
       ink(c, t, () => c.ellipse(-4, -w * 0.6, 9, w, -0.5, 0, Math.PI * 2), "#cbb894", 1.4);
       ink(c, t, () => c.ellipse(-4, w * 0.6, 8, w * 0.8, 0.5, 0, Math.PI * 2), "#b09d78", 1.4);
       ink(c, t, () => c.ellipse(0, 0, 9, 3.5, 0, 0, Math.PI * 2), "#7c6b50", 1.2);
       c.restore();
+      }
       // energy bar
       c.fillStyle = t.muted; c.globalAlpha = 0.3; c.fillRect(16, 16, 120, 6); c.globalAlpha = 1;
       c.fillStyle = s.energy < 0.25 ? "#e0603a" : "#f2c230"; c.fillRect(16, 16, 120 * Math.max(0, s.energy), 6);
