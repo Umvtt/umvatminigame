@@ -3,11 +3,13 @@ import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { setCountdownNote, useOnStart } from "../_kit";
 import { gameArt } from "../../lib/sprites";
 import { tx } from "../../lib/i18n";
 
-const TARGETS = [10, 30, 60] as const;
-type Target = (typeof TARGETS)[number];
+/** A random whole number of seconds, 5 to 15. */
+const randomTarget = () => 5 + Math.floor(Math.random() * 11);
+type Target = number;
 type Attempt = { target: Target; got: number; at: number };
 export const HISTORY_KEY = "internal-clock:history";
 
@@ -33,7 +35,7 @@ function innerMinute(h: Attempt[]) {
 
 export default function InternalClock() {
   const [history, setHistory] = useLocalStorage<Attempt[]>(HISTORY_KEY, []);
-  const [target, setTarget] = useState<Target>(30);
+  const [target, setTarget] = useState<Target>(randomTarget);
   const [phase, setPhase] = useState<"pick" | "running" | "done">("pick");
   const [last, setLast] = useState<Attempt | null>(null);
   const startedAt = useRef(0);
@@ -45,6 +47,9 @@ export default function InternalClock() {
     play("tap");
     requestAnimationFrame(() => stopBtn.current?.focus({ preventScroll: true }));
   };
+
+  useOnStart(() => { if (phase === "pick") start(); });
+  useEffect(() => { setCountdownNote(tx(`Your target: ${target} seconds`, `Hedefin: ${target} saniye`)); }, [target]);
 
   const stop = useCallback(() => {
     const got = (performance.now() - startedAt.current) / 1000;
@@ -66,7 +71,7 @@ export default function InternalClock() {
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, stop]);
 
-  const sameTarget = history.filter((a) => a.target === target);
+  const sameTarget = history;
   const bestErr = sameTarget.length ? Math.min(...sameTarget.map((a) => Math.abs(err(a)))) : null;
   const minute = innerMinute(history);
 
@@ -80,7 +85,7 @@ export default function InternalClock() {
         eyebrow={tx(`Target ${last.target} seconds${isBest ? " · new best" : ""}`, `Hedef ${last.target} saniye${isBest ? " · yeni rekor" : ""}`)}
         title={verdict(r)}
         stat={{ value: sec(last.got), label: r < 0 ? tx(`${pct(r)} early`, `${pct(r)} erken`) : tx(`${pct(r)} late`, `${pct(r)} geç`) }}
-        onReplay={() => setPhase("pick")}
+        onReplay={() => { setTarget(randomTarget()); setPhase("pick"); }}
         replayLabel={tx("Try again", "Tekrar dene")}
         share={tx(`Doodad · Internal Clock: I stopped a ${last.target}s timer at ${sec(last.got)} (${pct(r)} ${r < 0 ? "early" : "late"}).`, `Doodad · İç Saat: ${last.target} saniyelik sayacı ${sec(last.got)} anında durdurdum (%${Math.abs(r * 100).toFixed(1)} ${r < 0 ? "erken" : "geç"}).`)}
       >
@@ -98,7 +103,7 @@ export default function InternalClock() {
           ))}
         </p>
         {sameTarget.length > 1 && (
-          <ol className="ic-history mono" aria-label={tx(`Your last ${Math.min(10, sameTarget.length)} tries at ${target} seconds`, `${target} saniyede son ${Math.min(10, sameTarget.length)} denemen`)}>
+          <ol className="ic-history mono" aria-label={tx(`Your last ${Math.min(10, sameTarget.length)} tries`, `Son ${Math.min(10, sameTarget.length)} denemen`)}>
             {sameTarget.slice(-10).map((a, i) => {
               const e = err(a);
               return (
@@ -128,17 +133,12 @@ export default function InternalClock() {
 
   return (
     <div className="ic">
-      <p className="ic-say">{tx("How long should your clock run?", "Saatin ne kadar çalışsın?")}</p>
-      <div className="ic-targets" role="radiogroup" aria-label={tx("Target time", "Hedef süre")}>
-        {TARGETS.map((t) => (
-          <button key={t} type="button" role="radio" aria-checked={target === t} className={`ic-target-btn ${target === t ? "is-on" : ""}`} onClick={() => { setTarget(t); play("tick"); }}>
-            <strong className="mono">{t}</strong><span>{tx("seconds", "saniye")}</span>
-          </button>
-        ))}
-      </div>
+      <p className="ic-say">{tx("Your target this time:", "Bu seferki hedefin:")}</p>
+      <div className="ic-target-big"><strong className="mono">{target}</strong><span>{tx("seconds", "saniye")}</span></div>
+      <p className="ic-steps">{tx(<>When the clock starts, count in your head. Press <b>Stop</b> (or Space) when you think {target} seconds have passed. There's no clock on screen.</>, <>Saat başlayınca içinden say. {target} saniye geçtiğini düşündüğünde <b>Durdur</b>'a (ya da boşluğa) bas. Ekranda saat yok.</>)}</p>
       <button type="button" className="button button-lg" onClick={start}>{tx("Start the clock", "Saati başlat")} <span className="arrow" aria-hidden>→</span></button>
       <p className="mono ic-hint">
-        {bestErr !== null ? tx(`Your best at ${target}s: off by ${pct(bestErr)}`, `${target} sn'de en iyin: %${(bestErr * 100).toFixed(1)} sapma`) : tx("There's no clock on screen. That's the point.", "Ekranda saat yok. Olay da bu zaten.")}
+        {bestErr !== null ? tx(`Your best: off by ${pct(bestErr)}`, `En iyin: %${(bestErr * 100).toFixed(1)} sapma`) : ""}
         {minute !== null && history.length >= 3 ? tx(` · Your inner minute: ${minute.toFixed(1)}s`, ` · İç dakikan: ${minute.toFixed(1)} sn`) : ""}
       </p>
     </div>

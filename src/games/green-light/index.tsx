@@ -21,7 +21,7 @@ function Junction({ onEnd }: { onEnd: (passed: number, why: "crash" | "jam") => 
   const cars = useRef<Car[]>([]);
   const green = useRef({ h: true, v: false });
   const clock = useRef(0);
-  const nextSpawn = useRef(0.5);
+  const nextSpawn = useRef(2);
   const [passed, setPassed] = useState(0);
   const [crashes, setCrashes] = useState(0);
   const [, setTick] = useState(0);
@@ -69,7 +69,7 @@ function Junction({ onEnd }: { onEnd: (passed: number, why: "crash" | "jam") => 
         const dirs: Dir[] = ["E", "W", "S", "N"];
         const d = dirs[Math.floor(Math.random() * 4)];
         if (!cars.current.some((c) => c.dir === d && c.s < CAR_L * 1.6)) cars.current.push({ dir: d, s: 0, v: 90, color: Math.floor(Math.random() * 3), gone: false, passed: false });
-        nextSpawn.current = Math.max(0.45, 1.6 - clock.current / 60) * (0.6 + Math.random() * 0.8);
+        nextSpawn.current = Math.max(0.5, 2.2 - clock.current / 45) * (0.7 + Math.random() * 0.6);
       }
       for (const c of cars.current) {
         const horiz = c.dir === "E" || c.dir === "W";

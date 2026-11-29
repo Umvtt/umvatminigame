@@ -3,6 +3,7 @@ import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { useOnStart } from "../_kit";
 import { tx } from "../../lib/i18n";
 
 export const BEST_KEY = "pixel-hunt:best";
@@ -84,6 +85,8 @@ export default function PixelHunt() {
     }
   };
 
+  useOnStart(() => { if (phase === "intro") begin(); });
+
   if (phase === "intro") {
     return (
       <div className="ph-intro">
@@ -93,7 +96,7 @@ export default function PixelHunt() {
         <div>
           <p className="lede">{tx(`One tile is a slightly different colour. Click it. Ten rounds, each one subtler than the last. Wrong clicks cost ${PENALTY} seconds.`, `Karelerden biri biraz farklı renkte. Ona tıkla. On tur var, her biri bir öncekinden daha zor. Yanlış tıklama ${PENALTY} saniye ekler.`)}</p>
           <p className="mono ph-sub">{best !== null ? tx(`Your best: ${fmt(best)}`, `Rekorun: ${fmt(best)}`) : tx("About a minute, if your eyes are good.", "Gözlerin iyiyse yaklaşık bir dakika.")}</p>
-          <button type="button" className="button button-lg" onClick={begin}>{tx("Start", "Başla")} <span className="arrow" aria-hidden>→</span></button>
+          
         </div>
       </div>
     );

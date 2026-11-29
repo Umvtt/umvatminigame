@@ -4,18 +4,20 @@ import { formatSeconds } from "../../lib/format";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, clamp, hatch, ink, label, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { clamp, drawSprite, hatch, ink, label, loadSprites, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+
+loadSprites(["broom", "hand"]);
 
 export const BEST_KEY = "balance:best";
-const L = 190; // broom length, px
-const G = 1500; // gravity, px/s²
+const L = 210; // broom length, px
+const G = 900; // gravity, px/s²
 
 /** An inverted pendulum: the broom stands on your pointer; move under it to keep it up. */
 function Stage({ onEnd }: { onEnd: (s: number) => void }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
-  const st = useRef({ x: 0, vx: 0, th: 0.04, w: 0, t: 0, wind: 0, gust: 0, started: false, over: false });
+  const st = useRef({ x: 0, cam: 0, vx: 0, th: 0.02, w: 0, t: 0, wind: 0, gust: 0, started: false, over: false });
   const keys = useRef({ l: false, r: false });
   const [time, setTime] = useState(0);
 
@@ -34,61 +36,67 @@ function Stage({ onEnd }: { onEnd: (s: number) => void }) {
     (dt) => {
       const s = st.current;
       if (!size.w || s.over) return;
-      if (!s.x) s.x = size.w / 2;
+      if (!s.x) { s.x = size.w / 2; s.cam = 0; }
       const p = ptr.current;
-      // the hand follows the pointer (or the arrow keys), with a little lag
+      // the hand follows the pointer (in world space), or the arrow keys
       let want = s.x;
-      if (p.inside || p.down) want = p.x;
-      if (keys.current.l) want = s.x - 420 * dt;
-      if (keys.current.r) want = s.x + 420 * dt;
-      want = clamp(want, 30, size.w - 30);
-      const nvx = (want - s.x) / dt * 0.5 + s.vx * 0.5;
+      if (p.inside || p.down) want = p.x + s.cam;
+      if (keys.current.l) want = s.x - 380 * dt;
+      if (keys.current.r) want = s.x + 380 * dt;
+      const nvx = ((want - s.x) / dt) * 0.35 + s.vx * 0.65;
       const ax = (nvx - s.vx) / dt;
       s.vx = nvx;
       s.x += s.vx * dt;
+      // no walls: near either edge the floor scrolls, so there's always room to move under the broom
+      const sx = s.x - s.cam, band = size.w * 0.22;
+      const push = sx < band ? sx - band : sx > size.w - band ? sx - (size.w - band) : 0;
+      s.cam += Math.max(-420, Math.min(420, push * 5)) * dt;
       if (!s.started) { if (p.inside || p.down || keys.current.l || keys.current.r) s.started = true; else return; }
       s.t += dt;
-      // wind gusts after a while, stronger as time goes on
-      if (s.t > 8) {
+      // gravity eases in over the first five seconds; wind only after twelve
+      const ease = Math.min(1, 0.3 + s.t / 5);
+      if (s.t > 12) {
         s.gust -= dt;
-        if (s.gust <= 0) { s.wind = (Math.random() - 0.5) * Math.min(5, 1.5 + s.t / 15); s.gust = 1.5 + Math.random() * 2.5; }
+        if (s.gust <= 0) { s.wind = (Math.random() - 0.5) * Math.min(3, 1 + (s.t - 12) / 20); s.gust = 2 + Math.random() * 3; }
       }
-      const alpha = (G / L) * Math.sin(s.th) - (clamp(ax, -9000, 9000) / L) * Math.cos(s.th) + s.wind - s.w * 0.15;
+      const alpha = (G / L) * ease * Math.sin(s.th) - (clamp(ax, -6000, 6000) / L) * Math.cos(s.th) + s.wind - s.w * 0.9;
       s.w += alpha * dt;
       s.th += s.w * dt;
-      if (Math.abs(s.th) > 1.25) { s.over = true; play("thud"); window.setTimeout(() => onEnd(s.t), 700); }
+      if (Math.abs(s.th) > 1.35) { s.over = true; play("thud"); window.setTimeout(() => onEnd(s.t), 700); }
     },
     () => {
       const g = ctx(), t = T.current, s = st.current;
       if (!g || !t || !size.w) return;
       g.clearRect(0, 0, size.w, size.h);
-      const by = size.h - 70;
+      const by = size.h - 70, hx = s.x - s.cam;
+      // the floor: tick marks that slide as it scrolls
+      g.strokeStyle = t.fg; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, size.h - 18); g.lineTo(size.w, size.h - 18); g.stroke();
+      g.strokeStyle = t.muted; g.lineWidth = 1;
+      for (let x = -((s.cam % 60) + 60) % 60; x < size.w; x += 60) { g.beginPath(); g.moveTo(x, size.h - 18); g.lineTo(x - 10, size.h - 8); g.stroke(); }
       // wind marks
       if (Math.abs(s.wind) > 0.3) {
-        g.strokeStyle = t.muted; g.lineWidth = 1.2; g.globalAlpha = Math.min(0.7, Math.abs(s.wind) / 4);
+        g.strokeStyle = t.muted; g.lineWidth = 1.2; g.globalAlpha = Math.min(0.7, Math.abs(s.wind) / 3);
         for (let i = 0; i < 5; i++) {
           const y = 60 + i * 40, x0 = ((performance.now() / 4 * Math.sign(s.wind) + i * 170) % (size.w + 100) + size.w + 100) % (size.w + 100) - 50;
           g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + 40 * Math.sign(s.wind), y); g.stroke();
         }
         g.globalAlpha = 1;
+        label(g, `${s.wind > 0 ? "→" : "←"} ${tx("wind", "rüzgâr")}`, 18, 22, t.muted, 12, "left");
       }
       g.save();
-      g.translate(s.x, by);
+      g.translate(hx, by);
       g.rotate(s.th);
-      // broomstick
-      ink(g, t, () => g.roundRect(-4, -L, 8, L, 4), "#b07a45");
-      // head with bristles
-      const head = () => { g.moveTo(-34, -L - 46); g.lineTo(34, -L - 46); g.lineTo(22, -L + 2); g.lineTo(-22, -L + 2); g.closePath(); };
-      ink(g, t, head, "#e2c065");
-      hatch(g, t, head, -34, -L - 46, 68, 48, 5);
-      ink(g, t, () => g.roundRect(-26, -L - 6, 52, 10, 3), t.accent);
+      if (!drawSprite(g, "broom", 0, -L * 0.62, L * 1.5)) {
+        ink(g, t, () => g.roundRect(-4, -L, 8, L, 4), "#b07a45");
+        const head = () => { g.moveTo(-34, -L - 46); g.lineTo(34, -L - 46); g.lineTo(22, -L + 2); g.lineTo(-22, -L + 2); g.closePath(); };
+        ink(g, t, head, "#e2c065");
+        hatch(g, t, head, -34, -L - 46, 68, 48, 5);
+      }
       g.restore();
       // hand
-      ink(g, t, () => g.roundRect(s.x - 12, by - 2, 24, 50, 12), "#f0c6a0");
-      g.strokeStyle = t.fg; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, size.h - 18); g.lineTo(size.w, size.h - 18); g.stroke();
-      if (!s.started) label(g, tx("Move your pointer here to begin", "Başlamak için imleci buraya getir"), size.w / 2, 40, t.muted, 13);
+      if (!drawSprite(g, "hand", hx, by + 26, 64)) ink(g, t, () => g.roundRect(hx - 12, by - 2, 24, 50, 12), "#f0c6a0");
+      if (!s.started) label(g, tx("Move your pointer onto the board to begin", "Başlamak için imleci alana getir"), size.w / 2, 40, t.muted, 13);
       else label(g, formatSeconds(s.t), size.w - 16, 22, t.fg, 16, "right");
-      if (Math.abs(s.wind) > 0.3) ink(g, t, () => circle(g, 22, 22, 4), t.accent);
     },
   );
 
@@ -98,7 +106,7 @@ function Stage({ onEnd }: { onEnd: (s: number) => void }) {
     <div className="kit">
       <div className="kit-hud mono"><span>{tx("Balanced", "Dengede")} <b>{formatSeconds(time)}</b></span><span>{readBest(BEST_KEY) ? tx(`Best ${formatSeconds(readBest(BEST_KEY)!)}`, `Rekor ${formatSeconds(readBest(BEST_KEY)!)}`) : ""}</span></div>
       <div className="kit-stage" ref={wrap}><canvas ref={canvas} /></div>
-      <p className="kit-note game-note mono">{tx("Move under the broom to keep it upright. Small, early moves work best. Arrow keys work too.", "Süpürgeyi dik tutmak için altına doğru hareket et. Küçük ve erken hareketler en iyisi. Ok tuşları da olur.")}</p>
+      <p className="kit-note game-note mono">{tx("Move under the broom to keep it upright: if it leans right, move right. Small, early moves work best. Near the edges the floor scrolls. Arrow keys work too.", "Süpürgeyi dik tutmak için altına doğru git: sağa yatarsa sağa git. Küçük ve erken hareketler en iyisi. Kenarlarda zemin kayar. Ok tuşları da olur.")}</p>
     </div>
   );
 }
@@ -116,7 +124,7 @@ export default function Balance() {
         onReplay={() => { setEnd(null); setKey(key + 1); }}
         share={tx(`Doodad · Balance: I kept a broom up for ${formatSeconds(end.s)}.`, `Doodad · Denge: süpürgeyi ${formatSeconds(end.s)} dik tuttum.`)}
       >
-        <p className="lede">{tx(`Your best is ${formatSeconds(readBest(BEST_KEY) ?? end.s)}. After eight seconds the wind starts.`, `Rekorun ${formatSeconds(readBest(BEST_KEY) ?? end.s)}. Sekiz saniyeden sonra rüzgâr başlıyor.`)}</p>
+        <p className="lede">{tx(`Your best is ${formatSeconds(readBest(BEST_KEY) ?? end.s)}. After twelve seconds the wind starts.`, `Rekorun ${formatSeconds(readBest(BEST_KEY) ?? end.s)}. On iki saniyeden sonra rüzgâr başlıyor.`)}</p>
       </Result>
     );
   }

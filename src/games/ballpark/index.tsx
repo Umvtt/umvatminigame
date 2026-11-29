@@ -4,6 +4,7 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { prefersReducedMotion } from "../../hooks/useReducedMotion";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { useOnStart } from "../_kit";
 import { tx } from "../../lib/i18n";
 
 const ROUNDS = 8;
@@ -200,6 +201,8 @@ export default function Ballpark() {
   const r = rounds[i];
   const counted = useCountUp(r?.n ?? 0, phase === "reveal");
 
+  useOnStart(() => { if (phase === "intro") begin(); });
+
   if (phase === "intro") {
     return (
       <div className="bp-intro">
@@ -211,7 +214,7 @@ export default function Ballpark() {
         <div>
           <p className="lede">{tx("Dots flash up for just over a second. Don't try to count them. Just say how many you think you saw.", "Noktalar bir saniyeden biraz uzun görünüp kayboluyor. Saymaya çalışma. Kaç tane gördüğünü düşünüyorsan onu söyle.")}</p>
           <p className="mono bp-sub">{tx(`${ROUNDS} rounds · about two minutes`, `${ROUNDS} tur · yaklaşık iki dakika`)}{best !== null ? tx(` · your best: typically within ${Math.round(best * 100)}%`, ` · en iyin: genelde %${Math.round(best * 100)} içinde`) : ""}</p>
-          <button type="button" className="button button-lg" onClick={begin}>{tx("Start", "Başla")} <span className="arrow" aria-hidden>→</span></button>
+          
         </div>
       </div>
     );
@@ -301,7 +304,7 @@ export default function Ballpark() {
           <div className="bp-input-row">
             <input
               id="bp-guess" ref={input} className="bp-input mono" type="number" inputMode="numeric" min={1} max={100000}
-              placeholder="0" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off"
+              placeholder={tx("Your guess", "Tahminin")} value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off"
             />
             <button type="submit" className="button button-lg" disabled={!value || Number(value) < 1}>{tx("Guess", "Tahmin et")} <span className="arrow" aria-hidden>→</span></button>
           </div>

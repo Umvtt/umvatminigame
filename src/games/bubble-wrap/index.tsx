@@ -38,7 +38,7 @@ function Sheet({ onEnd }: { onEnd: (score: number, best: number) => void }) {
     (dt) => {
       if (!size.w || done.current) return;
       clock.current += dt;
-      const speed = 34 + clock.current * 1.6;
+      const speed = 24 + clock.current * 1.5;
       scroll.current += speed * dt;
       const c = cell();
       // keep the sheet filled with rows below the bottom edge
