@@ -5,7 +5,7 @@ import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { sparkle } from "../../lib/celebrate";
 import { play } from "../../lib/sound";
-import { hatch, ink, saveBest, readBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
+import { hatch, ink, readBest, saveBest, theme, useCanvas, useLoop, useOnStart, type Theme } from "../_kit";
 
 export const BEST_KEY = "shadow-match:best";
 type V = [number, number, number];
@@ -138,6 +138,7 @@ export default function ShadowMatch() {
   const [index, setIndex] = useState(0);
   const [start, setStart] = useState(() => performance.now());
   const [turns, setTurns] = useState(0);
+  useOnStart(() => setStart(performance.now()));
   const [end, setEnd] = useState<{ time: number; turns: number; nb: boolean } | null>(null);
   if (end) {
     return (

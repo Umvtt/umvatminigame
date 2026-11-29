@@ -68,3 +68,15 @@ export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y:
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+/** Colour a pen drawing in place: multiplies a colour over an ellipse (white paper takes the colour, ink stays dark). */
+export function tint(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string, alpha = 0.85) {
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}

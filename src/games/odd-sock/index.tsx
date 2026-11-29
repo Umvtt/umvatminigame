@@ -5,7 +5,7 @@ import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { sparkle } from "../../lib/celebrate";
 import { play } from "../../lib/sound";
-import { readBest, saveBest } from "../_kit";
+import { readBest, saveBest, useOnStart } from "../_kit";
 
 export const BEST_KEY = "odd-sock:best";
 const LEVELS = [5, 8, 11]; // pairs per basket
@@ -94,6 +94,7 @@ export default function OddSock() {
   const [level, setLevel] = useState(0);
   const [start, setStart] = useState(() => performance.now());
   const [pen, setPen] = useState(0);
+  useOnStart(() => setStart(performance.now()));
   const [round, setRound] = useState(0);
   const [end, setEnd] = useState<{ time: number; pen: number; nb: boolean } | null>(null);
   const key = useMemo(() => `${level}-${round}`, [level, round]);
