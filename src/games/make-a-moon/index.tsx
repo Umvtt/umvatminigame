@@ -4,6 +4,9 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { prefersReducedMotion } from "../../hooks/useReducedMotion";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { drawSprite, loadSprites } from "../../lib/sprites";
+
+loadSprites(["planet", "moon"]);
 import { tx } from "../../lib/i18n";
 
 // Physics (unchanged from the original): a fixed logical space, scaled to fit the screen.
@@ -265,14 +268,6 @@ export default function MakeAMoon() {
       ctx.fill();
     };
 
-    const ringPath = (front: boolean) => {
-      ctx.beginPath();
-      ctx.ellipse(CX, CY, PLANET_R * 1.75, PLANET_R * 0.42, -0.25, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
-      ctx.strokeStyle = rgba(c.fg, 0.45);
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    };
-
     const draw = (now: number) => {
       ctx.drawImage(backdrop(), 0, 0, W, H);
       if (!reduced) {
@@ -312,17 +307,9 @@ export default function MakeAMoon() {
       ctx.beginPath();
       ctx.arc(CX, CY, PLANET_R * 2.2, 0, Math.PI * 2);
       ctx.fill();
-      ringPath(false);
-      disc(CX, CY, PLANET_R, mix(c.bg2, c.accent, c.dark ? 0.22 : 0.35), mix(c.fg, c.accent, 0.55));
-      // night side
-      const shade = ctx.createLinearGradient(CX - PLANET_R, CY - PLANET_R, CX + PLANET_R, CY + PLANET_R);
-      shade.addColorStop(0.45, "rgba(0,0,0,0)");
-      shade.addColorStop(1, c.dark ? "rgba(0,0,0,0.55)" : "rgba(0,0,0,0.25)");
-      ctx.fillStyle = shade;
-      ctx.beginPath();
-      ctx.arc(CX, CY, PLANET_R, 0, Math.PI * 2);
-      ctx.fill();
-      ringPath(true);
+      if (!drawSprite(ctx, "planet", CX, CY, (PLANET_R * 2) / 0.6, 0, c.dark)) {
+        disc(CX, CY, PLANET_R, mix(c.bg2, c.accent, 0.3), mix(c.fg, c.accent, 0.55));
+      }
 
       // moons
       for (const m of moons) {
@@ -336,7 +323,7 @@ export default function MakeAMoon() {
           ctx.arc(m.x, m.y, MOON_R * 3, 0, Math.PI * 2);
           ctx.fill();
         }
-        disc(m.x, m.y, MOON_R, m.orbits > 0 ? c.accent : c.muted, c.fg);
+        if (!drawSprite(ctx, "moon", m.x, m.y, (MOON_R * 2.6) / 0.8, 0, c.dark)) disc(m.x, m.y, MOON_R, c.muted, c.fg);
       }
       ctx.globalAlpha = 1;
 
@@ -394,7 +381,7 @@ export default function MakeAMoon() {
         }
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;
-        disc(d.x, d.y, MOON_R, c.fg, c.fg);
+        if (!drawSprite(ctx, "moon", d.x, d.y, (MOON_R * 2.6) / 0.8, 0, c.dark)) disc(d.x, d.y, MOON_R, c.fg, c.fg);
         const label = outcome === "orbit" ? tx("Looks like an orbit", "Yörüngeye girecek") : outcome === "crash" ? tx("Will crash", "Çarpacak") : tx("Will escape", "Kaçacak");
         ctx.font = "500 12px 'JetBrains Mono', monospace";
         ctx.textAlign = d.x > W - 160 ? "right" : "left";

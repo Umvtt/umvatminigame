@@ -4,6 +4,9 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { prefersReducedMotion } from "../../hooks/useReducedMotion";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { drawSprite, loadSprites } from "../../lib/sprites";
+
+loadSprites(["drop"]);
 import { tx } from "../../lib/i18n";
 
 export const STATS_KEY = "raindrop-race:stats";
@@ -118,7 +121,7 @@ export default function RaindropRace() {
         if (d.stuck > 0) {
           d.stuck -= dt;
           d.vy *= 0.85;
-          if (d.stuck <= 0 && i === mine && now - lastCall > 700) say(`${NAMES[i]} breaks free!`, now);
+          if (d.stuck <= 0 && i === mine && now - lastCall > 700) say(tx(`${NAMES[i]} breaks free!`, `${NAMES[i]} kurtuldu!`), now);
         } else {
           d.vy += (70 * d.mass - d.vy * 0.9) * dt;
           if (Math.random() < 0.55 * dt) {
@@ -135,7 +138,7 @@ export default function RaindropRace() {
           if (Math.hypot(b.x - d.x, b.y - d.y) < 7 + d.mass * 2 + b.r) {
             d.mass += b.r * 0.06;
             d.vy += 20;
-            if (b.r > 3.6 && now - lastCall > 900) say(`${NAMES[i]} swallows a droplet and surges!`, now);
+            if (b.r > 3.6 && now - lastCall > 900) say(tx(`${NAMES[i]} swallows a droplet and surges!`, `${NAMES[i]} bir damlayı yuttu ve hızlandı!`), now);
             return false;
           }
           return true;
@@ -147,7 +150,7 @@ export default function RaindropRace() {
           d.y = FINISH;
           if (finished === 1) {
             winnerAt = now;
-            say(i === mine ? `${NAMES[i]} wins! Your drop wins!` : `${NAMES[i]} wins it.`, now);
+            say(i === mine ? tx(`${NAMES[i]} wins! Your drop wins!`, `${NAMES[i]} kazandı! Senin damlan kazandı!`) : tx(`${NAMES[i]} wins it.`, `${NAMES[i]} kazandı.`), now);
             play(i === mine ? "chord" : "thud");
           }
         }
@@ -219,18 +222,21 @@ export default function RaindropRace() {
         const r = 8 + d.mass * 2.6;
         const wob = reduced || racing ? 0 : Math.sin(now / 400 + d.phase) * 1.5;
         const x = d.x, y = d.y + wob;
-        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, 1, x, y, r * 1.2);
-        g.addColorStop(0, "rgba(255,255,255,0.85)");
-        g.addColorStop(0.45, "rgba(255,255,255,0.22)");
-        g.addColorStop(1, "rgba(255,255,255,0.05)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(x, y, r * 0.85, r * 1.1, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = i === mine ? c.accent : "rgba(255,255,255,0.4)";
-        ctx.lineWidth = i === mine ? 2 : 1;
-        ctx.stroke();
-        ctx.lineWidth = 1;
+        // the pen-drawn drop (its round part is 56% of the picture's width)
+        if (!drawSprite(ctx, "drop", x, y - r * 0.35, (r * 2) / 0.56)) {
+          ctx.fillStyle = "rgba(255,255,255,0.4)";
+          ctx.beginPath();
+          ctx.ellipse(x, y, r * 0.85, r * 1.1, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (i === mine) {
+          ctx.strokeStyle = c.accent;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(x, y + r * 0.1, r * 1.35, r * 1.35, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.lineWidth = 1;
+        }
         ctx.fillStyle = i === mine ? c.accent : "rgba(255,255,255,0.75)";
         ctx.font = `${i === mine ? 600 : 500} 12px 'JetBrains Mono', monospace`;
         ctx.textAlign = "center";

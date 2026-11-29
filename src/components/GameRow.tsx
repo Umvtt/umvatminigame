@@ -1,15 +1,13 @@
 import { Link } from "react-router-dom";
 import type { Game } from "../games/types";
-import { useReveal } from "../hooks/useReveal";
-import { numberOf, vars } from "../util";
+import { numberOf } from "../util";
 import Art from "./Art";
 import type { Hovered } from "./Preview";
 import { tx } from "../lib/i18n";
 
 /** One entry in the list. Playable games link to their page; unfinished ones are listed but inert. */
-export default function GameRow({ game, order, played, onHover }: { game: Game; order: number; played: boolean; onHover: (h: Hovered) => void }) {
+export default function GameRow({ game, played, onHover }: { game: Game; order?: number; played: boolean; onHover: (h: Hovered) => void }) {
   const playable = Boolean(game.component);
-  const ref = useReveal<HTMLLIElement>();
   const record = playable ? game.record?.() : null;
   const body = (
     <>
@@ -39,9 +37,7 @@ export default function GameRow({ game, order, played, onHover }: { game: Game; 
   );
   return (
     <li
-      ref={ref}
-      className={`row reveal accent-${game.accent}`}
-      style={vars({ "--delay": `${0.08 + Math.min(order, 8) * 0.06}s` })}
+      className={`row accent-${game.accent}`}
       onMouseEnter={(e) => onHover({ game, row: e.currentTarget })}
       onFocus={(e) => onHover({ game, row: e.currentTarget })}
     >

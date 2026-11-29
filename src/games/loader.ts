@@ -14,8 +14,14 @@ export function preload(game: Game) {
   game.component().then((m) => ready.set(game.slug, m.default)).catch(() => {});
 }
 
+const ART_KEYS = ["plant-0","plant-1","plant-2","plant-3","plant-4","plant-5","plant-6","elv-frame","elv-door-l","elv-door-r","elv-stranger-comfortable","elv-stranger-fine","elv-stranger-uneasy","elv-stranger-unbearable","elv-stranger-laugh","planet","moon","plane","drop","button","stopwatch"];
+
+/** Fetch every game's code and every picture once the page is idle, so nothing pops in later. */
 export function preloadAll() {
   for (const g of games) preload(g);
+  const base = import.meta.env.BASE_URL;
+  for (const name of new Set(games.map((g) => g.art))) new Image().src = `${base}art/${name}.webp`;
+  for (const name of ART_KEYS) new Image().src = `${base}game-art/${name}.webp`;
 }
 
 /** The game's component: the real one if it's already loaded, otherwise a lazy wrapper. */

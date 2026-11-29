@@ -5,6 +5,7 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { formatSeconds } from "../../lib/format";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
+import { gameArt } from "../../lib/sprites";
 import { tx } from "../../lib/i18n";
 
 /** What the page says while you hold, by second. Later lines replace earlier ones. */
@@ -268,6 +269,7 @@ export default function DontLetGo() {
           aria-pressed={isHolding}
           aria-label={isHolding ? tx("Holding. Release to stop.", "Basılı. Durdurmak için bırak.") : tx("Hold", "Tut")}
         >
+          <img className="dlg-art ink" src={gameArt("button")} alt="" draggable={false} />
           <span className="dlg-button-label">{isHolding ? (minute > 0 ? tx(`Minute ${minute + 1}`, `${minute + 1}. dakika`) : tx("Holding", "Tutuyorsun")) : tx("Hold", "Tut")}</span>
         </button>
       </div>
