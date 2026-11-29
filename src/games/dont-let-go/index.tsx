@@ -269,7 +269,12 @@ export default function DontLetGo() {
           aria-pressed={isHolding}
           aria-label={isHolding ? tx("Holding. Release to stop.", "Basılı. Durdurmak için bırak.") : tx("Hold", "Tut")}
         >
-          <img className="dlg-art ink" src={gameArt("button")} alt="" draggable={false} />
+          <img className="dlg-art ink" src={gameArt("button-base")} alt="" draggable={false} />
+          <span className="dlg-cap-mask" aria-hidden>
+            <span className="dlg-cap">
+              <img className="ink" src={gameArt("button-cap")} alt="" draggable={false} />
+            </span>
+          </span>
           <span className="dlg-button-label">{isHolding ? (minute > 0 ? tx(`Minute ${minute + 1}`, `${minute + 1}. dakika`) : tx("Holding", "Tutuyorsun")) : tx("Hold", "Tut")}</span>
         </button>
       </div>

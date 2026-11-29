@@ -949,8 +949,17 @@ main.is-arcade > .page { flex: 1; display: flex; flex-direction: column; }
 .dlg-button, .dlg-button:hover, .dlg-button.is-holding { background: none; border: 0; border-radius: 0; box-shadow: none; animation: none; color: var(--fg); }
 .dlg-button { width: 240px; height: 240px; }
 .dlg-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; transition: transform var(--t-press) var(--ease-out); }
-.dlg-button.is-holding .dlg-art { transform: translateY(6px) scaleY(0.97); }
-.dlg-button-label { position: absolute; left: 0; right: 0; top: 33%; font: 600 15px var(--sans); color: #1b1d22; text-shadow: 0 0 6px #fff; }
+/* the casing stays put; the cap sinks into its opening while you hold (the mask hides what's inside) */
+.dlg-cap-mask {
+  position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Crect width='100' height='65.5'/%3E%3Cellipse cx='50' cy='65.5' rx='30' ry='9.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Crect width='100' height='65.5'/%3E%3Cellipse cx='50' cy='65.5' rx='30' ry='9.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.dlg-cap { position: absolute; inset: 0; transition: transform 0.12s var(--ease-out); }
+.dlg-cap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.dlg-button.is-holding .dlg-cap { transform: translateY(17%); }
+.dlg-button-label { position: absolute; left: 0; right: 0; top: 33%; font: 600 15px var(--sans); color: #1b1d22; text-shadow: 0 0 6px #fff; transition: transform 0.12s var(--ease-out); }
+.dlg-button.is-holding .dlg-button-label { transform: translateY(40px); }
 @media (prefers-color-scheme: dark) { .dlg-button-label { color: #f1efe9; text-shadow: 0 0 6px #000; } }
 .dlg-button:focus-visible { outline: 1px dashed color-mix(in oklab, var(--game) 60%, transparent); outline-offset: 10px; border-radius: 50%; }
 .dlg-pad { width: 280px; height: 280px; }
