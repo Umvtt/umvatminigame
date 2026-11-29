@@ -1026,3 +1026,13 @@ main.is-arcade > .page { flex: 1; display: flex; flex-direction: column; }
 .cu-opt.is-right { border-color: var(--game); background: var(--game-soft); }
 .cu-opt.is-wrong { border-color: #e0603a; color: #e0603a; }
 .park-pad .button { min-width: 72px; touch-action: none; user-select: none; }
+
+/* ---------- Odd Sock ---------- */
+.sock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px; padding: 14px; border: 1.5px solid var(--fg); border-radius: 16px; background: color-mix(in oklab, #d9b98c 22%, var(--surface)); }
+.sock { padding: 6px; border: 1.5px solid transparent; border-radius: 12px; background: transparent; color: var(--fg); cursor: pointer; transition: transform 0.15s var(--ease-out), opacity 0.3s, border-color 0.2s; }
+.sock:hover:not(:disabled) { border-color: var(--line-2); }
+.sock.is-sel { border-color: var(--game); background: var(--game-soft); }
+.sock.is-wrong { animation: jitter 0.4s ease-in-out; border-color: #e0603a; }
+.sock.is-gone { opacity: 0; pointer-events: none; }
+.sock.is-odd { border-color: var(--game); background: var(--game-soft); }
+.sock-svg { display: block; width: 100%; height: auto; }
