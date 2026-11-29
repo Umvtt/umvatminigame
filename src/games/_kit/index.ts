@@ -1,4 +1,6 @@
 export { useCanvas } from "./useCanvas";
 export { useLoop } from "./useLoop";
+export { usePointer, type PointerState } from "./usePointer";
 export { saveBest, readBest } from "./best";
+export { theme, ink, hatch, rr, circle, label, clamp, lerp, rand, type Theme } from "./draw";
 export { drawSprite, loadSprites, sprite, gameArt, isDark } from "../../lib/sprites";

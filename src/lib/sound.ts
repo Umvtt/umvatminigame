@@ -106,3 +106,11 @@ export function useSoundEnabled() {
     () => false,
   );
 }
+
+/**
+ * A musical note for games that are about sound (Echo, Low to High). These play even when
+ * sound effects are off, because the player asked for them by pressing a button.
+ */
+export function playNote(freq: number, dur = 0.4, vol = 0.07, type: OscillatorType = "triangle") {
+  tone(freq, 0, dur, vol, type);
+}
