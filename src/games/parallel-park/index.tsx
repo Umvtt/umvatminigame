@@ -3,7 +3,9 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { clamp, ink, label, saveBest, readBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
+import { clamp, drawSpriteRect, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
+
+loadSprites(["car-a", "car-b", "car-c"]);
 
 export const BEST_KEY = "parallel-park:best";
 const CL = 74, CW = 34; // car length / width, px
@@ -104,6 +106,7 @@ function Street({ level, onParked }: { level: number; onParked: (score: number, 
       g.setLineDash([5, 5]); g.strokeStyle = t.accent; g.lineWidth = 1.6; g.strokeRect(L.gap.x0, L.curb + 2, L.gap.x1 - L.gap.x0, CW + 20); g.setLineDash([]);
       const drawCar = (b: Box, fill: string, mine = false) => {
         g.save(); g.translate(b.x, b.y); g.rotate(b.a);
+        if (drawSpriteRect(g, mine ? "car-a" : fill === t.surface ? "car-b" : "car-c", -b.l * 0.57, -b.w * 0.9, b.l * 1.14, b.w * 1.8)) { g.restore(); return; }
         ink(g, t, () => g.roundRect(-b.l / 2, -b.w / 2, b.l, b.w, 9), fill, 1.8);
         ink(g, t, () => g.roundRect(b.l * 0.08, -b.w / 2 + 4, b.l * 0.22, b.w - 8, 3), t.fg, 1);
         ink(g, t, () => g.roundRect(-b.l * 0.38, -b.w / 2 + 5, b.l * 0.14, b.w - 10, 3), t.fg, 1);

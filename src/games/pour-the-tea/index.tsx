@@ -3,7 +3,9 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { ink, label, lerp, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { drawSprite, ink, label, lerp, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+
+loadSprites(["teapot", "kettle"]);
 
 export const BEST_KEY = "pour-the-tea:best";
 const GLASSES = 6;
@@ -94,13 +96,14 @@ function Counter({ glass, onServed }: { glass: number; onServed: (level: number,
       // teapot (tea) or kettle (water) above, pouring while held
       const pot = s.phase === "water" ? t.surface : "#c8443b";
       const px = cx + gw * 0.9, py = top - 50;
-      ink(c, t, () => c.ellipse(px + 34, py, 34, 26, 0, 0, Math.PI * 2), pot);
-      ink(c, t, () => { c.moveTo(px + 4, py + 4); c.lineTo(px - 20, py - 8); c.lineTo(px - 16, py - 14); c.lineTo(px + 6, py - 6); c.closePath(); }, pot);
-      ink(c, t, () => c.roundRect(px + 26, py - 34, 16, 8, 3), t.fg);
+      if (!drawSprite(c, s.phase === "water" ? "kettle" : "teapot", px + 30, py, 96)) {
+        ink(c, t, () => c.ellipse(px + 34, py, 34, 26, 0, 0, Math.PI * 2), pot);
+        ink(c, t, () => { c.moveTo(px + 4, py + 4); c.lineTo(px - 20, py - 8); c.lineTo(px - 16, py - 14); c.lineTo(px + 6, py - 6); c.closePath(); }, pot);
+      }
       if (s.pouring && s.phase !== "done") {
         c.strokeStyle = s.phase === "tea" ? "#8a2410" : (t.dark ? "#7d8a96" : "#a9cbe6");
         c.lineWidth = s.phase === "tea" ? 4 : 5; c.lineCap = "round";
-        c.beginPath(); c.moveTo(px - 18, py - 10); c.quadraticCurveTo(px - 30, py + 20, cx, bottom - lv * gh); c.stroke();
+        c.beginPath(); c.moveTo(px - 12, py - 20); c.quadraticCurveTo(px - 30, py + 20, cx, bottom - lv * gh); c.stroke();
       }
       label(c, s.phase === "tea" ? tx("1 · tea", "1 · çay") : s.phase === "water" ? tx("2 · hot water", "2 · sıcak su") : "", 18, 22, t.muted, 12, "left");
     },

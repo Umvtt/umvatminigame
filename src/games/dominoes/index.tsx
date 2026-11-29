@@ -3,7 +3,9 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, ink, label, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+
+loadSprites(["bell"]);
 
 export const BEST_KEY = "dominoes:best";
 const SP = 22; // spacing between tiles
@@ -90,8 +92,8 @@ function Table({ level, onDone }: { level: number; onDone: (left: number, rang: 
       c.clearRect(0, 0, size.w, size.h);
       for (const [wx, wy, ww, wh] of L.walls) ink(c, t, () => c.rect(wx * size.w, wy * size.h, ww * size.w, wh * size.h), t.dark ? "#2a2d33" : "#d8d2c4");
       const bell = px(L.bell);
-      ink(c, t, () => { c.moveTo(bell.x - 16, bell.y + 10); c.quadraticCurveTo(bell.x - 16, bell.y - 16, bell.x, bell.y - 18); c.quadraticCurveTo(bell.x + 16, bell.y - 16, bell.x + 16, bell.y + 10); c.closePath(); }, rang.current ? t.accent : "#e2c065");
-      ink(c, t, () => circle(c, bell.x, bell.y + 13, 4), t.fg);
+      if (!drawSprite(c, "bell", bell.x, bell.y - 2, rang.current ? 52 : 46)) ink(c, t, () => { c.moveTo(bell.x - 16, bell.y + 10); c.quadraticCurveTo(bell.x - 16, bell.y - 16, bell.x, bell.y - 18); c.quadraticCurveTo(bell.x + 16, bell.y - 16, bell.x + 16, bell.y + 10); c.closePath(); }, rang.current ? t.accent : "#e2c065");
+
       if (!tiles.current.length) { const s = px(L.start); ink(c, t, () => circle(c, s.x, s.y, 12), t.soft); label(c, tx("start", "başla"), s.x, s.y + 24, t.muted, 11); }
       tiles.current.forEach((d, i) => {
         c.save(); c.translate(d.x, d.y); c.rotate(d.a);

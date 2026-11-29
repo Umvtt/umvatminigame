@@ -26,6 +26,7 @@ export default function RaindropRace() {
   const [layout, setLayout] = useState<LayoutName>("wide");
   const [phase, setPhase] = useState<"pick" | "race" | "done">("pick");
   const [pick, setPick] = useState<number | null>(null);
+  const [tapsLeft, setTapsLeft] = useState(3);
   const [call, setCall] = useState(() => tx("Pick a raindrop. Any raindrop.", "Bir damla seç. Herhangi birini."));
   const [place, setPlace] = useState(0);
   const api = useRef<{ start: (p: number) => void; reset: () => void }>({ start: () => {}, reset: () => {} });
@@ -101,7 +102,10 @@ export default function RaindropRace() {
       return bg;
     };
 
+    let taps = 3;
+    let ripples: { x: number; y: number; t: number }[] = [];
     const reset = () => {
+      taps = 3; ripples = []; setTapsLeft(3);
       drops = NAMES.map((_, i) => ({ x: (W / (NAMES.length + 1)) * (i + 1), y: START, vy: 0, mass: 1, stuck: 0, phase: Math.random() * 6, trail: [], place: 0, finishedAt: 0 }));
       beads = Array.from({ length: layout === "wide" ? 70 : 55 }, () => ({ x: 20 + Math.random() * (W - 40), y: START + 40 + Math.random() * (FINISH - START - 60), r: 1.5 + Math.random() * 3 }));
       racing = false;
@@ -114,6 +118,8 @@ export default function RaindropRace() {
     const say = (s: string, now: number) => { setCall(s); lastCall = now; };
 
     const step = (dt: number, now: number) => {
+      for (const r of ripples) r.t += dt * 2;
+      ripples = ripples.filter((r) => r.t < 1);
       if (!racing) return;
       for (let i = 0; i < drops.length; i++) {
         const d = drops[i];
@@ -217,6 +223,12 @@ export default function RaindropRace() {
         ctx.stroke();
       }
       ctx.lineWidth = 1;
+      // taps on the glass
+      for (const r of ripples) {
+        ctx.strokeStyle = c.accent; ctx.lineWidth = 2; ctx.globalAlpha = Math.max(0, 1 - r.t);
+        ctx.beginPath(); ctx.arc(r.x, r.y, 20 + r.t * 100, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
       // the racers
       drops.forEach((d, i) => {
         const r = 8 + d.mass * 2.6;
@@ -261,9 +273,23 @@ export default function RaindropRace() {
 
     // pick by clicking a drop
     const onDown = (e: PointerEvent) => {
-      if (racing) return;
       const r = el.getBoundingClientRect();
       const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H;
+      if (racing) {
+        // a tap on the glass: every drop near it shakes loose and gets a push
+        if (taps <= 0) return;
+        taps--; setTapsLeft(taps);
+        ripples.push({ x, y, t: 0 });
+        let helped = false;
+        drops.forEach((d, i) => {
+          if (d.place || Math.hypot(d.x - x, d.y - y) > 120) return;
+          d.stuck = 0; d.vy += 70;
+          if (i === mine) helped = true;
+        });
+        play("tap");
+        say(helped ? tx("Tap! Your drop slides on.", "Tık! Damlan kaymaya devam ediyor.") : tx("Tap! That helped someone else.", "Tık! Bu başka birine yaradı."), performance.now());
+        return;
+      }
       const hit = drops.findIndex((d) => Math.hypot(d.x - x, d.y - y) < 34);
       if (hit >= 0) el.dispatchEvent(new CustomEvent("pickdrop", { detail: hit }));
     };
@@ -274,7 +300,7 @@ export default function RaindropRace() {
       mq.removeEventListener("change", readColors);
       el.removeEventListener("pointerdown", onDown);
     };
-  }, [layout, setStats]);
+  }, [layout, setStats, setTapsLeft]);
 
   const choose = (i: number) => {
     if (phase !== "pick") return;
@@ -336,7 +362,7 @@ export default function RaindropRace() {
               </button>
             ))}
           </div>
-          <p className="game-note mono">{phase === "pick" ? tx("Click a drop, or press A–E.", "Bir damlaya tıkla ya da A–E tuşlarına bas.") : tx(`Record: ${stats.wins} wins from ${stats.races} races`, `Kayıt: ${stats.races} yarışta ${stats.wins} galibiyet`)}</p>
+          <p className="game-note mono">{phase === "pick" ? tx("Click a drop, or press A–E. During the race you get 3 taps on the glass: a tap frees and pushes every drop near it, rivals too.", "Bir damlaya tıkla ya da A–E tuşlarına bas. Yarışta camı 3 kez tıklatabilirsin: tıklama yakınındaki her damlayı kurtarır ve iter, rakipleri de.") : tx(`Taps left: ${"●".repeat(tapsLeft)}${"○".repeat(3 - tapsLeft)} · tap near your drop when it stalls`, `Kalan tıklama: ${"●".repeat(tapsLeft)}${"○".repeat(3 - tapsLeft)} · damlan takılınca yakınına tıkla`)}</p>
         </>
       )}
     </div>

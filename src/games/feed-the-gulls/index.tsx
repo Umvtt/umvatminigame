@@ -3,7 +3,9 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, ink, label, rand, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, drawSpriteRect, ink, label, loadSprites, rand, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+
+loadSprites(["gull-up", "gull-down", "simit", "ferry"]);
 
 export const BEST_KEY = "feed-the-gulls:best";
 const THROWS = 20;
@@ -96,16 +98,19 @@ function Ferry({ onEnd }: { onEnd: (caught: number) => void }) {
       for (let x = 0; x < size.w; x += 30) { const y = sea + 8 + Math.sin((x + clock.current * 40) / 30) * 3; x ? c.lineTo(x, y) : c.moveTo(x, y); }
       c.stroke();
       // ferry stern and rail
-      ink(c, t, () => c.rect(-4, size.h - 70, 150, 40), t.surface);
-      c.strokeStyle = t.fg; c.lineWidth = 2; c.beginPath(); c.moveTo(-4, size.h - 92); c.lineTo(146, size.h - 92);
-      for (let x = 10; x < 146; x += 22) { c.moveTo(x, size.h - 92); c.lineTo(x, size.h - 70); }
-      c.stroke();
+      if (!drawSpriteRect(c, "ferry", -6, size.h - 96, 160, 80)) {
+        ink(c, t, () => c.rect(-4, size.h - 70, 150, 40), t.surface);
+        c.strokeStyle = t.fg; c.lineWidth = 2; c.beginPath(); c.moveTo(-4, size.h - 92); c.lineTo(146, size.h - 92);
+        for (let x = 10; x < 146; x += 22) { c.moveTo(x, size.h - 92); c.lineTo(x, size.h - 70); }
+        c.stroke();
+      }
       // wind flag
       const w = wind.current;
       label(c, `${w > 0 ? "→" : "←"} ${tx("wind", "rüzgâr")} ${Math.round(Math.abs(w) / 22)}`, size.w - 16, 22, t.muted, 12, "right");
       for (const g of gulls.current) {
         const flap = Math.sin(g.ph) * 10, dir = Math.sign(g.vx) || 1;
         c.save(); c.translate(g.x, g.y); c.scale(dir, 1);
+        if (drawSprite(c, Math.sin(g.ph) > 0 ? "gull-up" : "gull-down", 0, 0, 76)) { if (g.fed) drawSprite(c, "simit", 34, 6, 20); c.restore(); continue; }
         ink(c, t, () => { c.moveTo(-4, 0); c.quadraticCurveTo(-18, -12 - flap, -34, -4 - flap); c.quadraticCurveTo(-20, -2, -4, 4); c.closePath(); }, t.surface, 1.4);
         ink(c, t, () => c.ellipse(0, 2, 16, 7, 0, 0, Math.PI * 2), t.surface, 1.5);
         ink(c, t, () => circle(c, 14, -3, 6), t.surface, 1.5);
@@ -115,7 +120,7 @@ function Ferry({ onEnd }: { onEnd: (caught: number) => void }) {
         c.restore();
       }
       const o = origin(), s = simit.current;
-      if (s?.live) ink(c, t, () => { circle(c, s.x, s.y, 8); circle(c, s.x, s.y, 3); }, "#c98a3e", 1.5);
+      if (s?.live && !drawSprite(c, "simit", s.x, s.y, 22)) ink(c, t, () => { circle(c, s.x, s.y, 8); circle(c, s.x, s.y, 3); }, "#c98a3e", 1.5);
       if (aim.current && ptr.current.down) {
         const p = ptr.current;
         c.strokeStyle = t.accent; c.lineWidth = 2; c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(p.x, p.y); c.stroke();
@@ -124,7 +129,7 @@ function Ferry({ onEnd }: { onEnd: (caught: number) => void }) {
         c.fillStyle = t.accent;
         for (let i = 1; i < 6; i++) { const tt = i * 0.06; c.beginPath(); circle(c, o.x + Math.cos(a) * v * tt + 0.5 * w * tt * tt, o.y + Math.sin(a) * v * tt + 0.5 * GRAV * tt * tt, 2.5); c.fill(); }
       }
-      if (!s?.live) ink(c, t, () => { circle(c, o.x, o.y, 8); circle(c, o.x, o.y, 3); }, "#c98a3e", 1.5);
+      if (!s?.live && !drawSprite(c, "simit", o.x, o.y, 22)) ink(c, t, () => { circle(c, o.x, o.y, 8); circle(c, o.x, o.y, 3); }, "#c98a3e", 1.5);
     },
   );
 

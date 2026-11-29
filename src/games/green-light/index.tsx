@@ -3,7 +3,9 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, ink, label, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, drawSpriteRect, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+
+loadSprites(["car-a", "car-b", "car-c", "trafficlight"]);
 
 export const BEST_KEY = "green-light:best";
 const ROAD = 64;
@@ -127,15 +129,17 @@ function Junction({ onEnd }: { onEnd: (passed: number, why: "crash" | "jam") => 
         if (!p.horiz) g.rotate(Math.PI / 2);
         const flip = c.dir === "W" || c.dir === "N" ? -1 : 1;
         g.scale(flip, 1);
-        ink(g, t, () => g.roundRect(0, -CAR_W / 2, CAR_L, CAR_W, 5), fill, 1.5);
-        ink(g, t, () => g.roundRect(CAR_L * 0.55, -CAR_W / 2 + 3, 8, CAR_W - 6, 2), t.fg, 1);
+        if (!drawSpriteRect(g, ["car-a", "car-b", "car-c"][c.color], -CAR_L * 0.07, -CAR_W * 0.9, CAR_L * 1.14, CAR_W * 1.8)) {
+          ink(g, t, () => g.roundRect(0, -CAR_W / 2, CAR_L, CAR_W, 5), fill, 1.5);
+          ink(g, t, () => g.roundRect(CAR_L * 0.55, -CAR_W / 2 + 3, 8, CAR_W - 6, 2), t.fg, 1);
+        }
         g.restore();
       }
       // the two lights
       const light = (x: number, y: number, on: boolean, tag: string) => {
-        ink(g, t, () => g.roundRect(x - 13, y - 22, 26, 44, 7), t.fg, 1.4);
-        g.fillStyle = on ? "#3a3a3a" : "#ff5a4f"; g.beginPath(); circle(g, x, y - 10, 6); g.fill();
-        g.fillStyle = on ? "#46e07f" : "#3a3a3a"; g.beginPath(); circle(g, x, y + 10, 6); g.fill();
+        if (!drawSprite(g, "trafficlight", x, y, 66)) ink(g, t, () => g.roundRect(x - 13, y - 22, 26, 44, 7), t.fg, 1.4);
+        g.fillStyle = on ? "#3a3a3a" : "#ff5a4f"; g.beginPath(); circle(g, x, y - 13, 7); g.fill();
+        g.fillStyle = on ? "#46e07f" : "#3a3a3a"; g.beginPath(); circle(g, x, y + 13, 7); g.fill();
         label(g, tag, x, y + 34, t.muted, 10);
       };
       light(cx - ROAD / 2 - 40, cy - ROAD / 2 - 34, green.current.h, "↔");
