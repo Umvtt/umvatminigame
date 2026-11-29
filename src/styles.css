@@ -1014,3 +1014,15 @@ main.is-arcade > .page { flex: 1; display: flex; flex-direction: column; }
 .lth-wave { position: relative; display: grid; place-items: end center; width: 44px; height: 70px; font-size: 26px; color: var(--game); }
 .lth-card.is-reveal .lth-wave i { width: 100%; height: var(--h); border: 1.5px solid var(--fg); border-radius: 4px; background: var(--game-soft); animation: fade-in 0.4s var(--ease); }
 .shadow-pad .button { padding-inline: 14px; }
+
+/* ---------- Close Up ---------- */
+.cu-frame { position: relative; width: min(420px, 82vw); aspect-ratio: 1; margin: 0 auto; border: 1.5px solid var(--fg); border-radius: 14px; overflow: hidden; background: color-mix(in oklab, var(--game) 8%, var(--surface)); box-shadow: 4px 5px 0 var(--line-2); }
+.cu-img { position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain; user-select: none; }
+.cu-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--game); transform-origin: left; }
+.cu-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: min(520px, 100%); margin: 0 auto; }
+.cu-opt { min-height: 52px; padding: 10px 14px; border: 1.5px solid var(--line-2); border-radius: 12px; background: var(--surface); color: var(--fg); font: 500 15px var(--sans); cursor: pointer; transition: border-color 0.2s, transform 0.1s var(--ease-out); }
+.cu-opt:hover:not(:disabled) { border-color: var(--fg); }
+.cu-opt:active:not(:disabled) { transform: scale(0.98); }
+.cu-opt.is-right { border-color: var(--game); background: var(--game-soft); }
+.cu-opt.is-wrong { border-color: #e0603a; color: #e0603a; }
+.park-pad .button { min-width: 72px; touch-action: none; user-select: none; }
