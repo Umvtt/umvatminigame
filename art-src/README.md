@@ -8,7 +8,7 @@ The pictures in `public/art/` are drawn with code.
 To change one, edit its function in `design.py`, then:
 
 ```
-python3 art2d.py design.py --mode color --out out --size 512
+python3 art2d.py design.py --mode doodle --transparent-doodle --out out --size 512
 ```
 
-and convert `out/color/<name>.png` to `public/art/<name>.webp`.
+and convert `out/doodle/<name>.png` to `public/art/<name>.webp`.

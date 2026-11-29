@@ -40,6 +40,14 @@ def drop(cx, cy, r, tip=2.1, n=60):
 def wedge(cx, cy, r, a0, a1, n=24):
     return np.vstack([[[cx, cy]], arc(cx, cy, r, a0, a1, n)])
 
+def leaf(bx, by, ang, ln, wd):
+    """a leaf whose base sits exactly at (bx, by), pointing along ang"""
+    t = np.linspace(0, np.pi, 30)
+    up = np.stack([ln*(1 - np.cos(t))/2, wd*np.sin(t)], 1)
+    lo = np.stack([ln*(1 + np.cos(t))/2, -wd*np.sin(t)*.8], 1)
+    pts = np.vstack([up, lo]); ca, sa = np.cos(ang), np.sin(ang)
+    return np.stack([bx + pts[:, 0]*ca - pts[:, 1]*sa, by + pts[:, 0]*sa + pts[:, 1]*ca], 1)
+
 def item(slug, parts, **kw):
     return dict(slug=slug, kind="icon", size=(1, 1), parts=parts, **kw)
 
@@ -51,12 +59,9 @@ def hold():
         P([ell(.5, .76, .4, .12), rrect(.1, .62, .8, .14)], "#5b6270", "metal"),
         P(ell(.5, .62, .4, .12), "#a4adb9", "metal", z=.01),
         P(annulus(.5, .61, .33, .3, sy=.3), "#ffb02e", "ui", unlit=True),
-        P([ell(.5 + .36*np.cos(a), .62 + .1*np.sin(a), .012) for a in np.linspace(0, 2*np.pi, 12, endpoint=False)], "#3c4250", "metal", dome=True, z=.012),
         P([rrect(.27, .42, .46, .17), ell(.5, .59, .23, .07)], "#a51d2a", "plain", z=.02),
         P(ell(.5, .42, .23, .07), "#e5333f", "ui", dome=True, z=.05),
         P(ell(.42, .4, .09, .022, a=-.05), "#ffffff", "shine", a=.9),
-        P(rrect(.66, .14, .26, .14, .03), "#1b1e24", "plain", z=.01),
-        T("47.3", .79, .21, .075, "#ff5a4f", "plain", unlit=True),
     ]
     return item("hold", parts)
 
@@ -71,18 +76,17 @@ def orbit():
         P(ell(.39, .43, .08, .05, a=-.6), "#ffffff", "shine", a=.6),
         P(ell(.84, .2, .075), "#cfd3da", "stone", dome=True),
         P([ell(.82, .18, .018), ell(.86, .23, .012)], "#9aa0aa", "groove"),
-        P([ell(.15, .18, .012), ell(.1, .78, .01), ell(.88, .86, .012)], "#fff3c4", "plain", unlit=True),
     ]
     return item("orbit", parts)
 
 def sprout():
     parts = [
-        P(rrect(.485, .2, .03, .42, .015), "#3f7a33", "leaf", bw=.012),
-        P(ell(.33, .4, .17, .065, a=-.55), "#4c9a3c", "plain", dome=True),
-        P(ell(.68, .32, .18, .07, a=.55), "#5cae47", "plain", dome=True),
-        P(ell(.38, .2, .12, .05, a=-1.0), "#67b852", "plain", dome=True),
-        P(ell(.62, .12, .1, .045, a=1.0), "#4c9a3c", "plain", dome=True),
-        P([stroke(np.array([[.2, .49], [.45, .32]]), .008), stroke(np.array([[.82, .41], [.54, .24]]), .008)], "#2f5e28", "groove"),
+        P(rrect(.485, .12, .03, .5, .015), "#3f7a33", "plain", bw=.012),
+        P(leaf(.5, .5, np.pi + .5, .3, .07), "#4c9a3c", "plain", dome=True),
+        P(leaf(.5, .4, -.5, .32, .075), "#5cae47", "plain", dome=True),
+        P(leaf(.5, .3, np.pi + .85, .22, .055), "#67b852", "plain", dome=True),
+        P(leaf(.5, .22, -.95, .2, .05), "#4c9a3c", "plain", dome=True),
+        P(leaf(.5, .2, -np.pi/2, .1, .03), "#67b852", "plain", dome=True),
         P(poly((.27, .62), (.73, .62), (.66, .94), (.34, .94)), "#c4653d", "plain", bw=.03),
         P(rrect(.23, .56, .54, .1, .025), "#d97a4e", "plain", z=.015, bw=.02),
         P(ell(.5, .575, .22, .025), "#4a3020", "plain", z=.02, h=.004, bw=.006),
@@ -92,14 +96,14 @@ def sprout():
 
 def dots():
     r = np.random.default_rng(5)
-    pts = [(.2 + r.uniform(0, .6), .22 + r.uniform(0, .42)) for _ in range(40)]
+    pts = [(.22 + r.uniform(0, .56), .25 + r.uniform(0, .36)) for _ in range(16)]
     parts = [
         P(ell(.5, .9, .2, .035), "#4f5560", "metal"),
         P(rrect(.43, .74, .14, .16, .02), "#6b7280", "metal"),
         P(rrect(.08, .12, .84, .64, .06), "#2b2f37", "plain", bw=.03),
         P(rrect(.13, .17, .74, .54, .03), "#0e1517", "glass", z=.005),
-        P([ell(x, y, .014 + r.uniform(0, .012)) for x, y in pts[6:]], "#e8f2f0", "plain", unlit=True),
-        P([ell(x, y, .02) for x, y in pts[:6]], "#ff7a45", "plain", unlit=True),
+        P([ell(x, y, .022) for x, y in pts[4:]], "#e8f2f0", "plain", unlit=True),
+        P([ell(x, y, .026) for x, y in pts[:4]], "#ff7a45", "plain", unlit=True),
         P(rrect(.13, .67, .3, .025, .01), "#ff7a45", "plain", unlit=True),
         P(poly((.13, .17), (.5, .17), (.13, .45)), "#ffffff", "shine", a=.12),
     ]
@@ -111,14 +115,14 @@ def elevator():
         P(rrect(.22, .2, .56, .74, .01), "#3b4048", "plain", z=-.01, h=.004),
         P(rrect(.225, .205, .27, .73, .008), "#c3c9d0", "metal", z=.005),
         P(rrect(.505, .205, .27, .73, .008), "#cbd1d8", "metal", z=.005),
-        P(ell(.6, .5, .13, .045, a=-.35), "#4f9a3e", "plain", dome=True, z=.02),
-        P(ell(.62, .62, .11, .04, a=.3), "#64b04d", "plain", dome=True, z=.02),
+        P(leaf(.5, .52, -.3, .24, .055), "#4f9a3e", "plain", dome=True, z=.02),
+        P(leaf(.5, .62, .25, .2, .05), "#64b04d", "plain", dome=True, z=.02),
         P(rrect(.35, .085, .3, .085, .02), "#16191e", "plain", z=.02),
         T("12", .54, .128, .06, "#ff5a4f", "plain", unlit=True),
         P(poly((.4, .145), (.43, .105), (.46, .145)), "#ff5a4f", "plain", unlit=True),
-        P(rrect(.86, .42, .09, .2, .025), "#8d949e", "metal"),
-        P(ell(.905, .48, .025), "#ff5a4f", "ui", dome=True, unlit=True),
-        P(ell(.905, .56, .025), "#e9ecef", "ui", dome=True),
+        P(rrect(.8, .42, .12, .2, .025), "#8d949e", "metal", z=.01),
+        P(ell(.86, .48, .025), "#ff5a4f", "ui", dome=True, z=.02),
+        P(ell(.86, .56, .025), "#e9ecef", "ui", dome=True, z=.02),
     ]
     return item("elevator", parts)
 
@@ -128,7 +132,7 @@ def clock():
         a = k/12*2*np.pi
         ticks.append(rot(rrect(.49, .32, .02, .055 if k % 3 == 0 else .035, .005), a, (.5, .58)))
     parts = [
-        P(rot(rrect(.72, .17, .09, .07, .02), .7, (.765, .205)), "#8d949e", "metal"),
+        P(rot(rrect(.71, .27, .09, .08, .02), .78, (.755, .31)), "#8d949e", "metal"),
         P(rrect(.46, .12, .08, .1, .01), "#8d949e", "metal"),
         P(rrect(.41, .05, .18, .08, .03), "#b3bac3", "metal", z=.01),
         P(ell(.5, .58, .37), "#b9c0c8", "metal", bw=.04),
@@ -143,7 +147,6 @@ def clock():
 
 def plane():
     parts = [
-        P([rot(rrect(.06, .66, .16, .025, .012), -.35, (.14, .67)), rot(rrect(.1, .76, .1, .022, .011), -.35, (.15, .77))], "#8ec3f2", "plain", a=.85),
         P(poly((.16, .58), (.92, .18), (.44, .62)), "#f6f4ef", "plain", bw=.015),
         P(poly((.44, .62), (.92, .18), (.5, .8)), "#d8d3c8", "plain", bw=.015),
         P(poly((.44, .62), (.5, .8), (.4, .68)), "#bdb6a8", "plain", bw=.01),
@@ -181,7 +184,6 @@ def rain():
         P([drop(.26, .4, .06), drop(.74, .5, .055)], "#a9cdf2", "glass", a=.8, dome=True, z=.01),
         P(drop(.5, .6, .11, tip=2.0), "#3fb6d0", "glass", a=.9, dome=True, z=.02),
         P([ell(.46, .58, .025, .04, a=.3), ell(.23, .4, .01, .018), ell(.71, .5, .01, .018)], "#ffffff", "shine", a=.9),
-        P([ell(.16, .2, .012), ell(.84, .16, .01), ell(.62, .24, .009), ell(.36, .72, .011)], "#cfe3ff", "glass", a=.7, dome=True),
     ]
     return item("rain", parts)
 
@@ -202,11 +204,12 @@ def line():
         P(rrect(.81, .735, .09, .11, .03), "#e88aa0", "plain"),
     ]
     pencil = transform(pencil, a=-.28, c=(.5, .79), dy=-.02)
-    parts = [P(stroke(wob, .035), "#6c4fe0", "plain", h=.004, bw=.006)] + ruler + pencil
+    paper = [P(rot(rrect(.04, .12, .92, .62, .02), -.04), "#f7f5ef", "plain", bw=.01, h=.006)]
+    parts = paper + [P(stroke(wob, .035), "#6c4fe0", "plain", h=.004, bw=.006)] + ruler + pencil
     return item("line", parts)
 
 def stack():
-    handle = stroke(arc(.66, .38, .06, -1.3, 1.3), .03)
+    handle = stroke(arc(.61, .45, .075, -1.4, 1.4), .035)
     parts = [
         P(rrect(.14, .74, .72, .15, .02), "#3466b0", "cloth", bw=.02),
         P(rrect(.17, .76, .66, .05, .01), "#f3ecdc", "plain", z=.005, h=.004, bw=.004),
@@ -232,8 +235,7 @@ def beat():
         P(rrect(.11, .2, .78, .62, .08), "#262a31", "plain", bw=.03),
         P([rrect(x, y, .28, .22, .04) for (x, y) in pads[:1] + pads[2:]], "#5a606c", "ui", z=.015),
         P(rrect(*pads[1], .28, .22, .04), "#8b6cf0", "ui", z=.01, unlit=True),
-        P([stroke(arc(.5, .51, .46, -.5, .5), .025), stroke(arc(.5, .51, .46, np.pi - .5, np.pi + .5), .025)], "#8b6cf0", "plain"),
-        P([ell(.18 + k*.064, .12, .012, .03 + .02*((k*7) % 3)) for k in range(11)], "#8b6cf0", "plain", unlit=True),
+        P(stroke(np.array([[.5, .82], [.5, .9], [.3, .94], [.08, .94]]), .025), "#3a3f48", "plain"),
     ]
     return item("beat", parts)
 
@@ -245,9 +247,7 @@ def pole():
         P(rrect(.38, .19, .24, .05, .015), "#c8443b", "plain", z=.01),
     ]
     broom = transform(broom, a=.14, c=(.5, .82))
-    parts = [
-        P([stroke(arc(.5, .82, .36, -2.6, -2.0), .02), stroke(arc(.5, .82, .36, -1.1, -.5), .02)], "#e0603a", "plain", a=.8),
-    ] + broom + [
+    parts = broom + [
         P(rrect(.42, .8, .16, .2, .08), "#f0c6a0", "plain", dome=True),
         P(rrect(.445, .815, .11, .07, .035), "#f9e2d2", "plain", z=.01, h=.004, bw=.006),
     ]
@@ -298,8 +298,6 @@ def shadow():
         P(poly((.48, .52), (.66, .62), (.66, .8), (.48, .7)), "#3f80cf", "plain", z=.02, bw=.01),
         P(poly((.84, .52), (.66, .62), (.66, .8), (.84, .7)), "#2a62a8", "plain", z=.02, bw=.01),
         P(poly((.6, .46), (.66, .3), (.72, .46)), "#a9cbf5", "plain", z=.03, bw=.01),
-        P(poly((.86, .06), (.98, .14), (.92, .24), (.8, .16)), "#2b2f36", "plain"),
-        P(ell(.86, .2, .05, .03, a=.6), "#fff3c4", "plain", unlit=True, z=.01),
     ]
     return item("shadow", parts)
 
@@ -335,14 +333,14 @@ def tones():
     whites = [rrect(.08 + k*.12, .5, .11, .4, .02) for k in range(7)]
     blacks = [rrect(.15 + k*.12, .5, .07, .24, .015) for k in (0, 1, 3, 4, 5)]
     parts = [
+        P(rrect(.24, .06, .52, .3, .02), "#f7f5ef", "plain", bw=.01),
+        P([rrect(.3, .12 + k*.04, .4, .006) for k in range(5)], "#555a63", "groove"),
+        P([ell(.38, .2, .022, .016, a=-.4), ell(.5, .16, .022, .016, a=-.4), ell(.62, .22, .022, .016, a=-.4)], "#2a2e36", "plain", z=.005),
         P(rrect(.05, .42, .9, .5, .04), "#2a2e36", "plain", bw=.02),
         P(whites, "#f5f2ea", "plain", z=.01, bw=.012),
         P(rrect(.44, .5, .11, .4, .02), "#c9b8ff", "plain", z=.012, bw=.012),
         P(blacks, "#1e2127", "plain", z=.03, bw=.012),
-        P(rrect(.6, .06, .03, .28, .012), "#6c4fe0", "plain", z=.01),
-        P(chaikin(poly((.63, .06), (.75, .12), (.78, .22), (.68, .16), (.63, .14)), 2), "#6c4fe0", "plain", z=.01),
-        P(ell(.56, .34, .065, .05, a=-.4), "#6c4fe0", "plain", dome=True, z=.02),
-        P([ell(.26, .3, .03), ell(.36, .22, .03)], "#9b85f0", "plain", dome=True),
+        P(rrect(.08, .27, .84, .05, .01), "#2a2e36", "plain", bw=.01),
     ]
     return item("tones", parts)
 
@@ -374,14 +372,12 @@ def tea():
         P(ell(.5, .12, .17, .025), "#e3f1f8", "glass", a=.5, z=.02),
         P(rot(rrect(.6, .02, .025, .32, .012), .35, (.62, .2)), "#c0c6cc", "metal", z=.025),
         P(stroke(np.array([[.37, .26], [.4, .42], [.39, .5]]), .02), "#ffffff", "shine", a=.6),
-        P([rrect(.78, .7, .12, .12, .015), rot(rrect(.8, .58, .11, .11, .015), .3, (.85, .63))], "#f7f5f0", "plain", bw=.015),
+        P([rrect(.7, .74, .1, .1, .015), rrect(.72, .645, .09, .095, .015)], "#f7f5f0", "plain", bw=.015, z=.012),
     ]
     return item("tea", parts)
 
 def gull():
     parts = [
-        P(annulus(.78, .74, .14, .065), "#c98a3e", "plain", dome=False, bw=.04, h=.03),
-        P([ell(.78 + .1*np.cos(a), .74 + .1*np.sin(a), .012, .006, a=a + 1.2) for a in np.linspace(0, 2*np.pi, 14, endpoint=False)], "#f6e6c0", "plain", z=.035, h=.004, bw=.004),
         P(chaikin(poly((.38, .44), (.2, .18), (.04, .14), (.18, .3), (.3, .5)), 2), "#c7ccd3", "cloth"),
         P(chaikin(poly((.04, .14), (.12, .16), (.16, .24), (.08, .2)), 1), "#2b2f36", "plain", z=.005),
         P(ell(.46, .52, .2, .1, a=-.15), "#f4f4f2", "plain", dome=True),
@@ -391,7 +387,10 @@ def gull():
         P(chaikin(poly((.42, .48), (.6, .2), (.82, .08), (.7, .28), (.52, .52)), 2), "#d5d9de", "cloth", z=.03),
         P(chaikin(poly((.82, .08), (.76, .14), (.72, .2), (.78, .16)), 1), "#2b2f36", "plain", z=.035),
         P(poly((.28, .54), (.18, .5), (.2, .58)), "#c7ccd3", "plain"),
+        P(annulus(.83, .56, .11, .05), "#c98a3e", "plain", bw=.035, h=.025, z=.03),
+        P([ell(.83 + .08*np.cos(a), .56 + .08*np.sin(a), .01, .005, a=a + 1.2) for a in np.linspace(0, 2*np.pi, 12, endpoint=False)], "#f6e6c0", "plain", z=.06, h=.004, bw=.004),
     ]
+    parts = transform(parts, dx=-.06, dy=.04)
     return item("gull", parts)
 
 def park():
@@ -405,10 +404,9 @@ def park():
         P([rrect(.26, .4, .05, .04, .015), rrect(.69, .4, .05, .04, .015)], "#c98a2a", "plain", z=.03),
         P(ell(.44, .38, .05, .02, a=-.4), "#ffffff", "shine", a=.6),
     ]
-    car = transform(car, a=-.32, c=(.56, .56), s=.9, dx=.06)
+    car = transform(car, a=-.12, c=(.5, .54), s=.92)
     parts = [
-        P(rrect(.06, .06, .26, .26, .05), "#2f6fd6", "ui", bw=.02),
-        T("P", .19, .19, .2, "#ffffff", "plain", z=.01, h=.006, bw=.006),
+        P([rrect(.12, .08, .04, .86, .01), rrect(.84, .08, .04, .86, .01), rrect(.12, .9, .76, .04, .01)], "#e9e6dd", "plain", bw=.008, h=.004),
     ] + car
     return item("park", parts)
 
@@ -429,9 +427,8 @@ def skip():
         P(annulus(.28, .74, .14, .11, sy=.32), "#d9ecf8", "plain", z=.005, h=.003, bw=.004),
         P(annulus(.5, .62, .1, .078, sy=.32), "#d9ecf8", "plain", z=.005, h=.003, bw=.004),
         P(annulus(.68, .54, .07, .052, sy=.32), "#d9ecf8", "plain", z=.005, h=.003, bw=.004),
-        P([ell(.62, .42, .012), ell(.68, .38, .01), ell(.74, .41, .011)], "#d9ecf8", "glass", dome=True, a=.9),
-        P(ell(.82, .32, .1, .045, a=-.2), "#8d9198", "stone", dome=True, z=.02),
-        P(ell(.79, .3, .035, .012, a=-.2), "#ffffff", "shine", a=.6),
+        P(annulus(.82, .47, .06, .045, sy=.32), "#d9ecf8", "plain", z=.005, h=.003, bw=.004),
+        P(ell(.82, .45, .09, .04, a=-.12), "#8d9198", "stone", dome=True, z=.02),
     ]
     return item("skip", parts)
 

@@ -296,6 +296,9 @@ a.row-link:focus-visible { outline-offset: 0; }
 @keyframes art-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 .today:hover .art img, .row:hover .art img { transform: translateY(-3px) scale(1.02); }
 .row-thumb .art img { width: 90%; height: 90%; }
+/* pen drawings: ink on the plate (light), chalk on the plate (dark) */
+.art img { filter: invert(0.88); mix-blend-mode: screen; }
+@media (prefers-color-scheme: light) { .art img { filter: none; mix-blend-mode: multiply; } }
 
 /* ---------- the arcade: a game gets the whole screen ---------- */
 main.is-arcade { display: flex; flex-direction: column; }
