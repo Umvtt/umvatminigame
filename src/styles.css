@@ -1005,3 +1005,12 @@ main.is-arcade > .page { flex: 1; display: flex; flex-direction: column; }
 .mix-pot i { width: 40px; height: 40px; border-radius: 50% 50% 46% 46%; border: 1.5px solid var(--fg); }
 .mix-pot span { font-size: 11px; color: var(--muted); }
 .mix-pot b { position: absolute; top: 4px; right: 6px; font-size: 11px; }
+
+/* ---------- Low to High ---------- */
+.lth-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 18px 0; }
+.lth-card { display: grid; justify-items: center; gap: 8px; width: 74px; padding: 14px 6px 10px; border: 1.5px solid var(--fg); border-radius: 12px; background: var(--surface); color: var(--fg); cursor: pointer; box-shadow: 3px 4px 0 var(--line-2); transition: transform 0.12s var(--ease-out), border-color 0.2s; }
+.lth-card:hover { transform: translateY(-2px); }
+.lth-card.is-sel { border-color: var(--game); box-shadow: 3px 4px 0 var(--game); transform: translateY(-4px); }
+.lth-wave { position: relative; display: grid; place-items: end center; width: 44px; height: 70px; font-size: 26px; color: var(--game); }
+.lth-card.is-reveal .lth-wave i { width: 100%; height: var(--h); border: 1.5px solid var(--fg); border-radius: 4px; background: var(--game-soft); animation: fade-in 0.4s var(--ease); }
+.shadow-pad .button { padding-inline: 14px; }
