@@ -1102,3 +1102,14 @@ html:not(.first-visit) .line > span, html:not(.first-visit) .fade-in { animation
 .st-stream { position: absolute; left: 50%; top: 50%; width: 2px; height: 30px; margin-left: -1px; background: #e2c065; }
 .st-cap { font-size: 11px; color: var(--muted); }
 .st-clock { margin: 0; color: var(--muted); font-size: 13px; }
+
+/* ---------- Shelf Life ---------- */
+.sl-shelf { display: grid; gap: 3px; width: min(640px, 100%); margin: 0 auto; padding: 10px 10px 18px; border: 2px solid var(--fg); border-bottom-width: 10px; border-radius: 8px; background: color-mix(in oklab, #b07a45 18%, var(--surface)); box-shadow: 4px 6px 0 var(--line-2); }
+.sl-cell { aspect-ratio: 1; border: 1.5px dashed var(--line-2); border-radius: 4px; background: transparent; cursor: pointer; transition: background 0.15s; }
+.sl-cell.is-full { border: 1.5px solid var(--fg); }
+.sl-cell.is-preview { background: var(--game-soft); border-color: var(--game); }
+.sl-tray { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; min-height: 60px; }
+.sl-piece { display: grid; gap: 2px; padding: 8px; border: 1.5px solid var(--line-2); border-radius: 10px; background: var(--surface); cursor: pointer; transition: transform 0.1s var(--ease-out), border-color 0.2s; }
+.sl-piece i { border: 1.5px solid var(--fg); border-radius: 3px; }
+.sl-piece.is-sel { border-color: var(--game); box-shadow: 0 0 0 3px var(--game-soft); transform: translateY(-2px); }
+.cat-mood.is-stir { color: #d9a21a; } .cat-mood.is-awake { color: #e0603a; font-weight: 600; }
