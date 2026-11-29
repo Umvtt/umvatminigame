@@ -4,7 +4,7 @@ import { formatSeconds } from "../../lib/format";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, Fx, ink, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, Fx, ink, readBest, saveBest, theme, useCanvas, useLoop, useOnStart, usePointer, type Theme } from "../_kit";
 
 export const BEST_KEY = "untangle:best";
 const LEVELS = [4, 5, 6, 7]; // number of lines used to build each puzzle
@@ -127,6 +127,7 @@ export default function Untangle() {
   const [level, setLevel] = useState(0);
   const [start, setStart] = useState(() => performance.now());
   const [moves, setMoves] = useState(0);
+  useOnStart(() => setStart(performance.now()));
   const [end, setEnd] = useState<{ time: number; moves: number; nb: boolean } | null>(null);
   if (end) {
     return (

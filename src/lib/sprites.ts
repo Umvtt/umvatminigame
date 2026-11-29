@@ -3,7 +3,8 @@
  * In dark mode they're shown inverted, as chalk on a dark board, matching the game pictures.
  */
 const base = import.meta.env.BASE_URL;
-export const gameArt = (name: string) => `${base}game-art/${name}.webp`;
+/** "foo" is a game piece (public/game-art/foo.webp); "art:foo" reuses a game picture (public/art/foo.webp). */
+export const gameArt = (name: string) => (name.startsWith("art:") ? `${base}art/${name.slice(4)}.webp` : `${base}game-art/${name}.webp`);
 
 type Entry = { img: HTMLImageElement; dark?: HTMLCanvasElement };
 const cache = new Map<string, Entry>();
