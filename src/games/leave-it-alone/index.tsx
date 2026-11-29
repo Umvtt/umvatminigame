@@ -81,15 +81,29 @@ export default function LeaveItAlone() {
     // What counts as touching it: moving over its space, or clicking, typing or scrolling anywhere.
     // Moving the pointer elsewhere on the page is fine.
     const area = scene.current!;
-    const onAreaMove = () => disturb();
+    // The Start button sits over the plant, so the pointer often begins inside its space.
+    // Ignore it there until it has been moved out once.
+    let armed = false;
+    const onAreaMove = () => { if (armed) disturb(); };
+    const onAnyMove = (e: PointerEvent) => {
+      if (armed || !started.current) return;
+      if (!(e.target instanceof Node && area.contains(e.target))) {
+        armed = true;
+        setHush(tx("Good. Now leave it alone.", "Güzel. Şimdi ona dokunma."));
+      }
+    };
+    const onExitArea = () => { if (started.current && !armed) { armed = true; setHush(tx("Good. Now leave it alone.", "Güzel. Şimdi ona dokunma.")); } };
     area.addEventListener("pointermove", onAreaMove, { passive: true });
+    area.addEventListener("pointerleave", onExitArea);
+    window.addEventListener("pointermove", onAnyMove, { passive: true });
     const anywhere = ["pointerdown", "keydown", "wheel", "scroll", "touchstart"] as const;
     for (const ev of anywhere) window.addEventListener(ev, disturb, { passive: true });
     const onStart = () => {
       started.current = true;
       mountedAt.current = performance.now(); // ignore the click that started it
       settledAt.current = performance.now() + GRACE_MS;
-      setHush(tx("Okay. Now leave it alone.", "Tamam. Şimdi ona dokunma."));
+      armed = false;
+      setHush(tx("Move your pointer off the plant.", "İmleci bitkinin üstünden çek."));
     };
     const onPause = () => { started.current = false; };
     window.addEventListener("doodad:start", onStart);
@@ -110,6 +124,8 @@ export default function LeaveItAlone() {
 
     return () => {
       area.removeEventListener("pointermove", onAreaMove);
+      area.removeEventListener("pointerleave", onExitArea);
+      window.removeEventListener("pointermove", onAnyMove);
       window.removeEventListener("doodad:start", onStart);
       window.removeEventListener("doodad:pause", onPause);
       for (const ev of anywhere) window.removeEventListener(ev, disturb);
