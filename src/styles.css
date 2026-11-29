@@ -280,63 +280,22 @@ a.row-link:focus-visible { outline-offset: 0; }
 .preview-cap span:first-child { color: var(--game); }
 @media not all and (pointer: fine) { .preview { display: none; } }
 
-/* ---------- illustrations (src/components/Art.tsx) ---------- */
+/* ---------- pictures (src/components/Art.tsx) ---------- */
 .art {
-  --ac: var(--game, var(--accent));
-  --art-ink: color-mix(in oklab, var(--fg) 86%, var(--surface));
-  --ac-d: color-mix(in oklab, var(--ac) 70%, #000);
-  --bg-a1: color-mix(in oklab, var(--ac) 55%, #fff);
-  --bg-a3: color-mix(in oklab, var(--ac) 10%, var(--surface));
-  display: block; width: 100%; height: 100%; overflow: hidden;
-  shape-rendering: geometricPrecision; text-rendering: geometricPrecision;
+  position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden;
+  background:
+    radial-gradient(60% 70% at 50% 46%, color-mix(in oklab, var(--game, var(--accent)) 20%, var(--surface)) 0%, transparent 72%),
+    color-mix(in oklab, var(--game, var(--accent)) 7%, var(--surface));
 }
-.art :where(path, rect, circle, ellipse, polygon, polyline, line) { fill: none; stroke: var(--art-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.art :is(.part, .bob, .sway, .spin, .spin-slow, .drift) { transform-box: fill-box; transform-origin: center; }
-.art .n { stroke: none; }
-.art .bg { fill: color-mix(in oklab, var(--ac) 9%, var(--surface)); }
-.art .p { fill: var(--surface); }
-.art .g1 { fill: color-mix(in oklab, var(--fg) 6%, var(--surface)); }
-.art .g2 { fill: color-mix(in oklab, var(--fg) 14%, var(--surface)); }
-.art .g3 { fill: color-mix(in oklab, var(--fg) 30%, var(--surface)); }
-.art .g4 { fill: color-mix(in oklab, var(--fg) 55%, var(--surface)); }
-.art .k { fill: var(--art-ink); }
-.art .a { fill: var(--ac); }
-.art .a1 { fill: color-mix(in oklab, var(--ac) 58%, var(--surface)); }
-.art .a2 { fill: color-mix(in oklab, var(--ac) 30%, var(--surface)); }
-.art .a3 { fill: color-mix(in oklab, var(--ac) 14%, var(--surface)); }
-.art .ad { fill: var(--ac-d); }
-.art .la { stroke: var(--ac); }
-.art .lg { stroke: color-mix(in oklab, var(--fg) 32%, var(--surface)); }
-.art .lw { stroke-width: 2.4; }
-.art .lt { stroke-width: 0.9; }
-.art .dash { stroke-dasharray: 3 5; }
-.art .shadow { fill: #000; opacity: 0.13; stroke: none; }
-.art .hl { fill: #fff; opacity: 0.6; stroke: none; }
-.art .shade { fill: url(#ga-shade); }
-.art .sheen { fill: url(#ga-sheen); }
-.art .sph { fill: url(#ga-sphere); }
-.art .cyl { fill: url(#ga-cyl); }
-.art text { font: 600 10px var(--mono); letter-spacing: 0.1em; fill: var(--muted); stroke: none; }
-.art text.tk { font-size: 8px; letter-spacing: 0.06em; fill: var(--art-ink); }
-.art text.big { font: 600 22px var(--sans); fill: var(--art-ink); }
-.art text.hand { font: italic 500 15px var(--sans); fill: var(--art-ink); letter-spacing: 0; }
-.art text.acc { fill: var(--ac); }
-.art text.lcd { font: 500 15px var(--mono); fill: var(--ac); letter-spacing: 0.06em; }
-.art text.lcd.sm { font-size: 12px; }
-
-.art .part { animation: art-in 0.7s var(--ease) both; animation-delay: calc(0.04s + var(--d, 0s)); }
-@keyframes art-in { from { opacity: 0; transform: translateY(6px); } }
-.art .bob { animation: art-in 0.7s var(--ease) var(--d, 0s) both, art-bob 3.2s ease-in-out 0.8s infinite; }
-@keyframes art-bob { 50% { transform: translateY(-4px); } }
-.art .sway { animation: art-in 0.7s var(--ease) var(--d, 0s) both, art-sway 4s ease-in-out 0.8s infinite; transform-origin: 50% 100%; }
-@keyframes art-sway { 25% { rotate: 1.6deg; } 75% { rotate: -1.6deg; } }
-.art .spin { animation: art-spin 9s linear infinite; }
-.art .spin-slow { animation: art-spin 24s linear infinite; }
-@keyframes art-spin { to { rotate: 360deg; } }
-.art .blink { animation: art-blink 2.4s ease-in-out infinite; }
-@keyframes art-blink { 50% { opacity: 0.25; } }
-.art .drift { animation: art-drift 6s ease-in-out infinite; }
-@keyframes art-drift { 50% { transform: translate(4px, -6px); } }
+.art img {
+  position: absolute; inset: 0; margin: auto; width: 84%; height: 84%; object-fit: contain;
+  user-select: none; -webkit-user-drag: none;
+  animation: art-in 0.6s var(--ease) both;
+  transition: transform 0.5s var(--ease);
+}
+@keyframes art-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+.today:hover .art img, .row:hover .art img { transform: translateY(-3px) scale(1.02); }
+.row-thumb .art img { width: 90%; height: 90%; }
 
 /* ---------- the arcade: a game gets the whole screen ---------- */
 main.is-arcade { display: flex; flex-direction: column; }
@@ -777,7 +736,6 @@ main.is-arcade > .page { flex: 1; display: flex; flex-direction: column; }
   .row-status { grid-column: 2; grid-row: 3; margin-top: 10px; }
   .row-go { grid-column: 2; grid-row: 2; justify-self: start; margin-top: 12px; height: 34px; padding: 0 14px; }
   .row-thumb { display: block; grid-column: 3; grid-row: 1 / span 3; align-self: start; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
-  .row-thumb .art text { display: none; }
   .rows-soon .row-status { display: none; }
 }
 @media (max-width: 860px) {
