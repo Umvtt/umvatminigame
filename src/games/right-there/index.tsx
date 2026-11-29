@@ -11,7 +11,7 @@ const TAU = Math.PI * 2;
 function Wheel({ onEnd }: { onEnd: (hits: number) => void }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const T = useRef<Theme | null>(null);
-  const st = useRef({ a: -Math.PI / 2, speed: 2.2, dir: 1, target: 0.6, width: 0.6, hits: 0, lives: 3, flash: 0, ok: true, over: false });
+  const st = useRef({ a: -Math.PI / 2, speed: 1.5, dir: 1, target: 0.6, width: 0.7, hits: 0, lives: 3, flash: 0, ok: true, over: false });
   const [hits, setHits] = useState(0);
   const [lives, setLives] = useState(3);
   const [msg, setMsg] = useState(() => tx("Tap (or press Space) when the pointer is inside the mark.", "İbre işaretin içindeyken dokun (ya da boşluğa bas)."));

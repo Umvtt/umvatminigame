@@ -47,10 +47,10 @@ function Night({ onEnd }: { onEnd: (m: number) => void }) {
       s.vy += ((ty - s.y) * 9 - s.vy * 3.2) * dt;
       s.y += s.vy * dt;
       s.flap += dt * 14;
-      s.energy -= dt * 0.055;
+      s.energy -= dt * (s.dist < 25 ? 0 : 0.05);
       // the world scrolls left
       const last = branches.current[branches.current.length - 1];
-      if (!last || last.x < size.w - Math.max(200, 300 - s.dist * 0.2)) {
+      if (s.dist > 25 && (!last || last.x < size.w - Math.max(200, 300 - s.dist * 0.2))) {
         const gap = Math.max(110, 190 - s.dist * 0.12);
         branches.current.push({ x: size.w + 40, gapY: rand(gap / 2 + 20, size.h - gap / 2 - 20), gap });
         if (Math.random() < 0.7) lamps.current.push({ x: size.w + 40 + rand(90, 150), y: rand(60, size.h - 60), taken: false });

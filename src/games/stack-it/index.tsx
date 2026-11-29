@@ -40,7 +40,7 @@ function Tower({ onEnd }: { onEnd: (h: number) => void }) {
       if (!stack.current.length) {
         const w = Math.min(220, size.w * 0.5);
         stack.current = [{ x: (size.w - w) / 2, w, kind: 0 }];
-        cur.current = { x: 0, dir: 1, speed: 160 };
+        cur.current = { x: 0, dir: 1, speed: 115 };
       }
       const top = stack.current[stack.current.length - 1];
       const c = cur.current;
@@ -74,7 +74,7 @@ function Tower({ onEnd }: { onEnd: (h: number) => void }) {
         }
         stack.current.push({ x: left, w: right - left, kind: n % 4 });
         setHeight(n);
-        c.speed = Math.min(520, 160 + n * 14);
+        c.speed = Math.min(480, 115 + n * 12);
         c.x = c.dir > 0 ? -(right - left) * 0.6 : size.w - (right - left) * 0.4;
       }
       for (const f of falling.current) { f.vy += 1400 * dt; f.y += f.vy * dt; f.r += f.vr * dt; }
@@ -135,5 +135,5 @@ export default function StackIt() {
       </Result>
     );
   }
-  return <Tower key={key} onEnd={(h) => { const nb = saveBest(BEST_KEY, h); markPlayed("stack-it"); play(nb ? "chord" : "reveal"); setEnd({ h, nb }); }} />;
+  return <Tower key={key} onEnd={(h) => { const nb = h > 0 && saveBest(BEST_KEY, h); markPlayed("stack-it"); play(nb ? "chord" : "reveal"); setEnd({ h, nb }); }} />;
 }

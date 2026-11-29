@@ -148,11 +148,11 @@ const playable: Entry[] = [
     slug: "internal-clock",
     accent: "violet",
     title: ["Internal Clock", "İç Saat"],
-    description: ["Stop a timer you can't see at exactly 10, 30 or 60 seconds. How long is your inner minute?", "Göremediğin bir sayacı tam 10, 30 ya da 60. saniyede durdur. Senin içindeki bir dakika ne kadar?"],
+    description: ["Stop a timer you can't see at exactly the right second. How long is your inner minute?", "Göremediğin bir sayacı tam doğru saniyede durdur. Senin içindeki bir dakika ne kadar?"],
     length: ["1 min", "1 dk"],
     howTo: [
-      ["Pick 10, 30 or 60 seconds.", "Press start. There's no clock on screen.", "Press stop (or Space) when you think the time is up."],
-      ["10, 30 ya da 60 saniyeyi seç.", "Başlat'a bas. Ekranda saat yok.", "Sürenin dolduğunu düşündüğünde Durdur'a (ya da boşluğa) bas."],
+      ["You get a random target, 5 to 15 seconds.", "The clock starts on “Go!”. There's no clock on screen.", "Press Stop (or Space) when you think the time is up."],
+      ["5 ile 15 saniye arasında rastgele bir hedef alırsın.", "Saat “Başla!” deyince çalışır. Ekranda saat yok.", "Sürenin dolduğunu düşündüğünde Durdur'a (ya da boşluğa) bas."],
     ],
     record: () => {
       const h = readJSON<{ target: number; got: number }[]>("internal-clock:history", []);

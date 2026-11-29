@@ -80,7 +80,7 @@ function Ferry({ onEnd }: { onEnd: (caught: number) => void }) {
           wind.current = rand(-1, 1) * Math.min(220, 40 + thrown * 10);
         }
         if (!s.live) {
-          wind.current = rand(-1, 1) * Math.min(220, 40 + thrown * 10);
+          wind.current = thrown < 3 ? 0 : rand(-1, 1) * Math.min(220, 20 + thrown * 10);
           if (thrown >= THROWS) { over.current = true; window.setTimeout(() => onEnd(caughtRef.current), 900); }
         }
       }

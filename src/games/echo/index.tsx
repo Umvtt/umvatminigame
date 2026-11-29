@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play, playNote } from "../../lib/sound";
-import { readBest, saveBest } from "../_kit";
+import { readBest, saveBest, useOnStart } from "../_kit";
 
 export const BEST_KEY = "echo:best";
 const UNIT = 0.3; // seconds per short gap
@@ -76,6 +76,8 @@ export default function Echo() {
     }, 1300));
   };
 
+  useOnStart(() => { if (phase === "ready") listen(0, true); });
+
   // Space taps too
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && phase === "yours") { e.preventDefault(); tap(); } };
@@ -111,7 +113,7 @@ export default function Echo() {
       </div>
       <div className="echo-stage">
         <button ref={pad} type="button" className={`echo-pad ${lit ? "is-lit" : ""} ${phase === "yours" ? "is-yours" : ""}`} onPointerDown={(e) => { e.preventDefault(); if (phase === "ready") listen(0, true); else tap(); }}>
-          <span>{phase === "ready" ? tx("Start", "Başla") : phase === "listen" ? tx("Listen…", "Dinle…") : phase === "yours" ? tx("Your turn: tap", "Sıra sende: vur") : verdict?.ok ? tx("Yes!", "Evet!") : tx("Not quite", "Tam değil")}</span>
+          <span>{phase === "ready" ? tx("Get ready", "Hazır ol") : phase === "listen" ? tx("Listen…", "Dinle…") : phase === "yours" ? tx("Your turn: tap", "Sıra sende: vur") : verdict?.ok ? tx("Yes!", "Evet!") : tx("Not quite", "Tam değil")}</span>
         </button>
         <div className="echo-line" aria-hidden>
           {Array.from({ length: n }, (_, i) => <i key={i} className="echo-dot" style={{ left: `${pos(i)}%` }} />)}

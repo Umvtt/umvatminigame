@@ -225,8 +225,9 @@ main { flex: 1 0 auto; }
 .row-tag { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 .row-length { text-transform: none; color: var(--faint); }
 .row-status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
-.row-record { color: var(--game); }
-.pill-new { padding: 2px 8px; border: 1px solid var(--game); border-radius: 999px; color: var(--game); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.row-record { color: var(--faint); }
+.pill-new { display: inline-flex; align-items: center; gap: 6px; color: var(--faint); font-size: 11px; }
+.pill-new::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--game); }
 .dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--faint); }
 .row-go {
   justify-self: end; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; white-space: nowrap;
@@ -394,15 +395,17 @@ main.is-arcade > .page { flex: 1; display: flex; flex-direction: column; }
 .next-link:hover .arrow { transform: translateX(3px); }
 
 /* ---------- page transitions (View Transitions API) ---------- */
-::view-transition-old(root) { animation: vt-out 0.22s var(--ease-out) both; }
-::view-transition-new(root) { animation: vt-in 0.42s var(--ease) both; }
+::view-transition-old(root) { animation: vt-calm-out 0.18s ease-out both; }
+::view-transition-new(root) { animation: vt-calm-in 0.3s ease-out both; }
+@keyframes vt-calm-out { to { opacity: 0; } }
+@keyframes vt-calm-in { from { opacity: 0; } }
 @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
 /* a game's title glides between the list and its own screen */
 ::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: var(--ease); }
 .row-title, .arcade-title, .title-card-title { view-transition-class: game-title; }
 ::view-transition-old(*.game-title), ::view-transition-new(*.game-title) { height: 100%; width: auto; object-fit: contain; }
-.site-header { view-transition-name: site-header; }
+.site-header { view-transition-name: none; }
 /* browsers without View Transitions get a quick fade instead */
 .no-vt .page { animation: page-in 0.35s var(--ease-out) both; }
 
@@ -591,7 +594,7 @@ main.is-arcade > .page { flex: 1; display: flex; flex-direction: column; }
 .bp-label { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .bp-input-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .bp-input {
-  width: 180px; height: 52px; padding: 0 18px; text-align: center; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface);
+  width: 200px; height: 52px; padding: 0 22px; text-align: left; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); caret-color: var(--game);
   color: var(--fg); font-size: 24px; outline: none; transition: border-color var(--t-hover), box-shadow var(--t-hover);
   -moz-appearance: textfield;
 }
@@ -1036,3 +1039,23 @@ main.is-arcade > .page { flex: 1; display: flex; flex-direction: column; }
 .sock.is-gone { opacity: 0; pointer-events: none; }
 .sock.is-odd { border-color: var(--game); background: var(--game-soft); }
 .sock-svg { display: block; width: 100%; height: auto; }
+
+/* ---------- Get ready · 3 · 2 · 1 · Go! (every game) ---------- */
+.countdown { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 20px; background: color-mix(in oklab, var(--bg) 62%, transparent); animation: fade-in 0.25s var(--ease); }
+.countdown-card { display: grid; justify-items: center; gap: 10px; width: min(440px, 100%); padding: 26px 30px 24px; border: 1.5px solid var(--fg); border-radius: 18px; background: var(--surface); box-shadow: 4px 6px 0 var(--line-2); text-align: center; }
+.countdown-eyebrow { margin: 0; min-height: 1em; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.countdown-num { display: block; font: 600 clamp(64px, 12vw, 96px) / 1 var(--sans); letter-spacing: -0.04em; color: var(--game); animation: count-pop 0.45s var(--ease-out); }
+@keyframes count-pop { from { opacity: 0; transform: scale(1.5); } }
+.countdown-steps { display: grid; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; text-align: left; font-size: 14px; color: var(--fg); }
+.countdown-steps li { display: flex; gap: 10px; }
+.countdown-steps .mono { color: var(--game); font-size: 12px; padding-top: 2px; }
+.ic-target-big { display: grid; justify-items: center; gap: 2px; padding: 14px 34px; border: 1.5px solid var(--fg); border-radius: 18px; background: var(--surface); box-shadow: 4px 5px 0 var(--line-2); }
+.ic-target-big strong { font-size: clamp(56px, 10vw, 84px); font-weight: 500; line-height: 1; color: var(--game); }
+.ic-target-big span { font-size: 13px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+.ic-steps { max-width: 44ch; margin: 0; text-align: center; color: var(--muted); }
+.ic-steps b { color: var(--fg); font-weight: 500; }
+
+/* the big entrance animations play on the first visit only; coming back is calm */
+html:not(.first-visit) .line > span, html:not(.first-visit) .fade-in { animation: none; }
+.bp-input::placeholder { font-size: 15px; color: var(--faint); }
+.countdown-note { margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--game-soft); color: var(--fg); font-weight: 500; }

@@ -13,7 +13,7 @@ export default function GameRow({ game, played, onHover }: { game: Game; order?:
     <>
       <span className="row-no mono">{numberOf(game)}</span>
       <span className="row-main">
-        <span className="row-title" style={{ viewTransitionName: `title-${game.slug}` }}>{game.title}</span>
+        <span className="row-title">{game.title}</span>
         <span className="row-desc">{game.description}</span>
       </span>
       <span className="row-tag mono">
