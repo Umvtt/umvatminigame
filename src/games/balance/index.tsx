@@ -4,7 +4,7 @@ import { formatSeconds } from "../../lib/format";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { clamp, drawSprite, hatch, ink, label, loadSprites, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { clamp, drawSprite, Fx, hatch, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
 
 loadSprites(["broom", "hand"]);
 
@@ -17,12 +17,14 @@ function Stage({ onEnd }: { onEnd: (s: number) => void }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
   const st = useRef({ x: 0, cam: 0, vx: 0, th: 0.02, w: 0, t: 0, wind: 0, gust: 0, started: false, over: false });
   const keys = useRef({ l: false, r: false });
   const [time, setTime] = useState(0);
 
   useEffect(() => {
     T.current = theme(wrap.current);
+    fx.el = canvas.current;
     const k = (v: boolean) => (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft" || e.key === "a") { keys.current.l = v; e.preventDefault(); }
       if (e.key === "ArrowRight" || e.key === "d") { keys.current.r = v; e.preventDefault(); }
@@ -34,6 +36,7 @@ function Stage({ onEnd }: { onEnd: (s: number) => void }) {
 
   useLoop(
     (dt) => {
+      fx.update(dt);
       const s = st.current;
       if (!size.w || s.over) return;
       if (!s.x) { s.x = size.w / 2; s.cam = 0; }
@@ -62,7 +65,7 @@ function Stage({ onEnd }: { onEnd: (s: number) => void }) {
       const alpha = (G / L) * ease * Math.sin(s.th) - (clamp(ax, -6000, 6000) / L) * Math.cos(s.th) + s.wind - s.w * 0.9;
       s.w += alpha * dt;
       s.th += s.w * dt;
-      if (Math.abs(s.th) > 1.35) { s.over = true; play("thud"); window.setTimeout(() => onEnd(s.t), 700); }
+      if (Math.abs(s.th) > 1.35) { s.over = true; play("thud"); fx.shake(1); window.setTimeout(() => onEnd(s.t), 700); }
     },
     () => {
       const g = ctx(), t = T.current, s = st.current;
@@ -97,6 +100,7 @@ function Stage({ onEnd }: { onEnd: (s: number) => void }) {
       if (!drawSprite(g, "hand", hx, by + 26, 64)) ink(g, t, () => g.roundRect(hx - 12, by - 2, 24, 50, 12), "#f0c6a0");
       if (!s.started) label(g, tx("Move your pointer onto the board to begin", "Başlamak için imleci alana getir"), size.w / 2, 40, t.muted, 13);
       else label(g, formatSeconds(s.t), size.w - 16, 22, t.fg, 16, "right");
+      if (T.current) fx.end(g, T.current);
     },
   );
 

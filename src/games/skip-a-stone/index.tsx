@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { drawSprite, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
+import { drawSprite, Fx, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
 
 loadSprites(["stone-flat", "stone-lumpy", "stone-round"]);
 
@@ -22,6 +22,8 @@ type Phase = "pick" | "angle" | "power" | "fly" | "result";
 function Lake({ onThrow, throwNo }: { onThrow: (skips: number) => void; throwNo: number }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
+  const accent = () => T.current?.accent ?? "#888";
   const [phase, setPhase] = useState<Phase>("pick");
   const [stone, setStone] = useState<Stone>(STONES[0]);
   const meter = useRef(0);
@@ -32,7 +34,7 @@ function Lake({ onThrow, throwNo }: { onThrow: (skips: number) => void; throwNo:
   const [skips, setSkips] = useState(0);
   const clock = useRef(0);
 
-  useEffect(() => { T.current = theme(wrap.current); }, [wrap]);
+  useEffect(() => { T.current = theme(wrap.current); fx.el = canvas.current; }, [wrap]);
 
   const press = () => {
     if (phase === "angle") { angle.current = meter.current; setPhase("power"); play("tick"); }
@@ -52,6 +54,7 @@ function Lake({ onThrow, throwNo }: { onThrow: (skips: number) => void; throwNo:
 
   useLoop(
     (dt) => {
+      fx.update(dt);
       clock.current += dt;
       if (phase === "angle" || phase === "power") meter.current = 0.5 - 0.5 * Math.cos(clock.current * (phase === "angle" ? 2.6 : 3.4));
       for (const r of ripples.current) r.t += dt;
@@ -66,9 +69,10 @@ function Lake({ onThrow, throwNo }: { onThrow: (skips: number) => void; throwNo:
         ripples.current.push({ x: st.x, t: 0 });
         if (inc < stone.limit && st.vx > 90) {
           st.skips++; setSkips(st.skips);
+          fx.burst(st.x, water, "#a9cdf2", 10, 130); fx.text(st.x, water - 30, String(st.skips), accent(), 16);
           st.y = water; st.vy = -st.vy * 0.55; st.vx *= stone.keep;
           play("tap");
-        } else { st.sunk = true; play("thud"); }
+        } else { st.sunk = true; play("thud"); fx.burst(st.x, water, "#a9cdf2", 18, 160); }
       }
       if (st.x > size.w + 40) { st.sunk = true; st.y = water; }
     },
@@ -108,6 +112,7 @@ function Lake({ onThrow, throwNo }: { onThrow: (skips: number) => void; throwNo:
         label(c, phase === "angle" ? tx("angle: aim for the shaded zone", "açı: gölgeli bölgeyi hedefle") : tx("power", "güç"), x, y + 32, t.muted, 11, "left");
       }
       if (phase === "fly" || phase === "result") label(c, `${st.skips}`, size.w - 20, 30, t.fg, 22, "right", 600);
+      if (T.current) fx.end(c, T.current);
     },
   );
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { markPlayed } from "../../lib/progress";
+import { confetti } from "../../lib/celebrate";
 import { play } from "../../lib/sound";
 import { setCountdownNote, useOnStart } from "../_kit";
 import { gameArt } from "../../lib/sprites";
@@ -58,6 +59,7 @@ export default function InternalClock() {
     setHistory([...history, a].slice(-30));
     setPhase("done");
     markPlayed("internal-clock");
+    if (Math.abs(err(a)) < 0.03) window.setTimeout(() => confetti(), 120);
     play(Math.abs(err(a)) < 0.05 ? "chord" : "reveal");
   }, [target, history, setHistory]);
 

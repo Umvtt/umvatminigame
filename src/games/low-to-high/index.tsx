@@ -2,6 +2,7 @@ import { useState } from "react";
 import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
+import { nudge, sparkle } from "../../lib/celebrate";
 import { play, playNote } from "../../lib/sound";
 import { readBest, saveBest } from "../_kit";
 
@@ -44,6 +45,7 @@ export default function LowToHigh() {
   const check = () => {
     const ok = cards.every((c, i) => i === 0 || c.freq > cards[i - 1].freq);
     setVerdict(ok ? "right" : "wrong");
+    (ok ? sparkle : nudge)(document.querySelector(".lth-row"));
     play(ok ? "success" : "thud");
     // play them back in order, low to high, so you hear the answer
     [...cards].sort((a, b) => a.freq - b.freq).forEach((c, k) => window.setTimeout(() => playNote(c.freq, 0.3, 0.07, "sine"), 300 + k * 260));

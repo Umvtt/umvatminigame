@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
+import { nudge, sparkle } from "../../lib/celebrate";
 import { play, playNote } from "../../lib/sound";
 import { readBest, saveBest, useOnStart } from "../_kit";
 
@@ -61,6 +62,7 @@ export default function Echo() {
     const mean = errs.reduce((a, b) => a + b, 0) / Math.max(1, errs.length);
     const ok = Math.max(...errs, 0) < 0.42 && mean < 0.22;
     setVerdict({ ok, errs });
+    if (ok) sparkle(pad.current); else nudge(pad.current);
     setPhase("judge");
     play(ok ? "success" : "thud");
     timers.current.push(window.setTimeout(() => {

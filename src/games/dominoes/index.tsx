@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, drawSprite, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, Fx, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
 
 loadSprites(["bell"]);
 
@@ -25,6 +25,7 @@ function Table({ level, onDone }: { level: number; onDone: (left: number, rang: 
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
   const L = LEVELS[level];
   const tiles = useRef<Tile[]>([]);
   const drawing = useRef(false);
@@ -35,13 +36,14 @@ function Table({ level, onDone }: { level: number; onDone: (left: number, rang: 
   const [msg, setMsg] = useState(() => tx("Draw a path from the first domino to the bell.", "İlk dominodan zile bir yol çiz."));
   const rang = useRef(false);
 
-  useEffect(() => { T.current = theme(wrap.current); }, [wrap]);
+  useEffect(() => { T.current = theme(wrap.current); fx.el = canvas.current; }, [wrap]);
 
   const px = (f: [number, number]) => ({ x: f[0] * size.w, y: f[1] * size.h });
   const inWall = (x: number, y: number) => L.walls.some(([wx, wy, ww, wh]) => x > wx * size.w - 6 && x < (wx + ww) * size.w + 6 && y > wy * size.h - 6 && y < (wy + wh) * size.h + 6);
 
   useLoop(
     (dt) => {
+      fx.update(dt);
       if (!size.w) return;
       const p = ptr.current, start = px(L.start);
       if (phase === "draw") {
@@ -76,7 +78,7 @@ function Table({ level, onDone }: { level: number; onDone: (left: number, rang: 
           play("tick");
           const next = tiles.current[k + 1];
           const bell = px(L.bell);
-          if (Math.hypot(cur.x - bell.x, cur.y - bell.y) < 34) { rang.current = true; play("ding"); setPhase("done"); window.setTimeout(() => onDone(L.tiles - tiles.current.length, true), 1300); return; }
+          if (Math.hypot(cur.x - bell.x, cur.y - bell.y) < 34) { rang.current = true; play("ding"); fx.burst(bell.x, bell.y, "#e2b648", 24, 200); fx.shake(0.4); setPhase("done"); window.setTimeout(() => onDone(L.tiles - tiles.current.length, true), 1300); return; }
           if (next && next.ok) toppling.current = k + 1;
           else {
             setPhase("done"); play("thud");
@@ -102,6 +104,7 @@ function Table({ level, onDone }: { level: number; onDone: (left: number, rang: 
         ink(c, t, () => c.roundRect(-w / 2 + Math.sin(lean) * 6, -h / 2, w, h, 2), d.ok ? (i === 0 ? t.accent : t.fg) : "#e0603a", 1.2);
         c.restore();
       });
+      if (T.current) fx.end(c, T.current);
     },
   );
 

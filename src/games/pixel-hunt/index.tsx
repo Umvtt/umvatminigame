@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { markPlayed } from "../../lib/progress";
+import { sparkle } from "../../lib/celebrate";
 import { play } from "../../lib/sound";
 import { useOnStart } from "../_kit";
 import { tx } from "../../lib/i18n";
@@ -61,6 +62,7 @@ export default function PixelHunt() {
     if (phase !== "play" || !level) return;
     if (i === level.odd) {
       setFinest((f) => Math.min(f, Math.abs(level.diff)));
+      sparkle(document.querySelector(`.ph-tile[data-i="${level.odd}"]`));
       setPhase("found");
       play("success");
       window.setTimeout(() => {

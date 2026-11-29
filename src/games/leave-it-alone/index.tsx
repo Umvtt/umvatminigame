@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Result from "../../components/Result";
 import { clock } from "../../lib/format";
 import { markPlayed } from "../../lib/progress";
+import { sparkle } from "../../lib/celebrate";
 import { play } from "../../lib/sound";
 import { readNumber, writeJSON } from "../../lib/storage";
 import { gameArt } from "../../lib/sprites";
@@ -144,6 +145,7 @@ export default function LeaveItAlone() {
     if (stageIdx > lastStage.current) {
       lastStage.current = stageIdx;
       setNews(STAGE_NEWS()[stageIdx] ?? null);
+      sparkle(scene.current);
       play(stageIdx === STAGES().length - 1 ? "chord" : "milestone");
       if (!counted.current) { counted.current = true; markPlayed("leave-it-alone"); }
       const t = window.setTimeout(() => setNews(null), 4000);

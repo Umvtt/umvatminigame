@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, ink, label, rand, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, Fx, ink, label, rand, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
 
 export const BEST_KEY = "straight-line:best";
 const ROUNDS = 8;
@@ -24,6 +24,8 @@ function Board({ onEnd }: { onEnd: (scores: number[]) => void }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
+  const accent = () => T.current?.accent ?? "#888";
   const [round, setRound] = useState(0);
   const [msg, setMsg] = useState(() => tx("Press on the first dot and draw to the second.", "İlk noktaya bas ve ikinciye kadar çiz."));
   const rounds = useRef<Round[]>([]);
@@ -32,7 +34,7 @@ function Board({ onEnd }: { onEnd: (scores: number[]) => void }) {
   const drawing = useRef(false);
   const shown = useRef<{ path: Pt[]; score: number; until: number } | null>(null);
 
-  useEffect(() => { T.current = theme(wrap.current); }, [wrap]);
+  useEffect(() => { T.current = theme(wrap.current); fx.el = canvas.current; }, [wrap]);
 
   const make = (w: number, h: number): Round => {
     const m = 50;
@@ -43,7 +45,8 @@ function Board({ onEnd }: { onEnd: (scores: number[]) => void }) {
   };
 
   useLoop(
-    () => {
+    (dt) => {
+      fx.update(dt);
       if (!size.w) return;
       if (!rounds.current[round]) rounds.current[round] = make(size.w, size.h);
       const r = rounds.current[round];
@@ -72,6 +75,7 @@ function Board({ onEnd }: { onEnd: (scores: number[]) => void }) {
         }
         const sc = accuracy(path.current, r.a, r.b);
         scores.current.push(sc);
+        fx.burst(r.b.x, r.b.y, accent(), sc > 85 ? 18 : 8); fx.text(r.b.x, r.b.y - 34, `${sc}%`, accent(), 18);
         shown.current = { path: path.current, score: sc, until: performance.now() + 1100 };
         setMsg(sc > 90 ? tx(`${sc}%. Ruler-straight.`, `%${sc}. Cetvel gibi.`) : sc > 75 ? tx(`${sc}%. Nice and steady.`, `%${sc}. Güzel ve sakin.`) : tx(`${sc}%. A bit wobbly.`, `%${sc}. Biraz titrek.`));
         play(sc > 85 ? "success" : "blip");
@@ -105,6 +109,7 @@ function Board({ onEnd }: { onEnd: (scores: number[]) => void }) {
       ink(c, t, () => circle(c, r.b.x, r.b.y, 11));
       label(c, "A", r.a.x, r.a.y - 24, t.muted, 11);
       label(c, "B", r.b.x, r.b.y - 24, t.muted, 11);
+      if (T.current) fx.end(c, T.current);
     },
   );
 

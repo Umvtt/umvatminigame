@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { clamp, drawSpriteRect, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
+import { clamp, drawSpriteRect, Fx, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
 
 loadSprites(["car-a", "car-b", "car-c"]);
 
@@ -34,6 +34,8 @@ type Input = { gas: number; steer: number };
 function Street({ level, onParked }: { level: number; onParked: (score: number, bumps: number) => void }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
+  const accent = () => T.current?.accent ?? "#888";
   const car = useRef({ x: 0, y: 0, a: 0, v: 0, steer: 0, ready: false });
   const input = useRef<Input>({ gas: 0, steer: 0 });
   const keys = useRef(new Set<string>());
@@ -46,6 +48,7 @@ function Street({ level, onParked }: { level: number; onParked: (score: number, 
 
   useEffect(() => {
     T.current = theme(wrap.current);
+    fx.el = canvas.current;
     const dn = (e: KeyboardEvent) => { if (e.key.startsWith("Arrow") || "wasd".includes(e.key)) { keys.current.add(e.key); e.preventDefault(); } };
     const up = (e: KeyboardEvent) => keys.current.delete(e.key);
     window.addEventListener("keydown", dn); window.addEventListener("keyup", up);
@@ -64,6 +67,7 @@ function Street({ level, onParked }: { level: number; onParked: (score: number, 
 
   useLoop(
     (dt) => {
+      fx.update(dt);
       if (!size.w || done.current) return;
       const L = layout(), c = car.current;
       if (!c.ready) { Object.assign(c, { x: L.gap.x1 + CL * 1.3, y: L.curb + CW * 2.2, a: 0, v: 0, steer: 0, ready: true }); }
@@ -79,7 +83,7 @@ function Street({ level, onParked }: { level: number; onParked: (score: number, 
       const hitCar = L.parked.some((b) => overlap(me, b));
       const hitCurb = corners(me).some((p) => p.y < L.curb);
       if (hitCar || hitCurb) {
-        if (Math.abs(c.v) > 6) { bumps.current++; play("thud"); setMsg(hitCurb ? tx("Bump! That was the curb.", "Tak! Kaldırıma çarptın.") : tx("Bump! Careful with the other cars.", "Tak! Diğer arabalara dikkat.")); }
+        if (Math.abs(c.v) > 6) { bumps.current++; play("thud"); fx.shake(0.7); setMsg(hitCurb ? tx("Bump! That was the curb.", "Tak! Kaldırıma çarptın.") : tx("Bump! Careful with the other cars.", "Tak! Diğer arabalara dikkat.")); }
         c.v = -c.v * 0.2;
       } else { c.x = nx; c.y = ny; c.a = na; }
       // parked: fully inside the gap, close to the curb and straight, and stopped
@@ -91,6 +95,7 @@ function Street({ level, onParked }: { level: number; onParked: (score: number, 
         const dist = Math.max(0, c.y - CW / 2 - L.curb);
         const sc = Math.max(0, Math.round(100 - bumps.current * 20 - flips.current * 4 - dist * 1.2 - ang * 2));
         play("success");
+        fx.burst(c.x, c.y, accent(), 22, 170); fx.text(c.x, c.y - 40, `${sc}`, accent(), 20);
         setMsg(tx(`Parked! ${sc} points.`, `Park ettin! ${sc} puan.`));
         window.setTimeout(() => onParked(sc, bumps.current), 1100);
       }
@@ -116,6 +121,7 @@ function Street({ level, onParked }: { level: number; onParked: (score: number, 
       L.parked.forEach((b) => drawCar(b, t.surface));
       drawCar({ x: c.x, y: c.y, a: c.a, l: CL, w: CW }, t.accent, true);
       label(g, `${tx("bumps", "çarpma")} ${bumps.current}`, size.w - 16, size.h - 16, t.muted, 12, "right");
+      if (T.current) fx.end(g, T.current);
     },
   );
 

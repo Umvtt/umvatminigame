@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, drawSprite, drawSpriteRect, ink, label, loadSprites, rand, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, drawSpriteRect, Fx, ink, label, loadSprites, rand, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
 
 loadSprites(["moth-a", "moth-b", "bat", "lamp", "branch"]);
 
@@ -18,6 +18,7 @@ function Night({ onEnd }: { onEnd: (m: number) => void }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
   const m = useRef({ x: 120, y: 200, vx: 0, vy: 0, energy: 1, dist: 0, over: false, started: false, flap: 0 });
   const branches = useRef<Branch[]>([]);
   const bats = useRef<Bat[]>([]);
@@ -28,6 +29,7 @@ function Night({ onEnd }: { onEnd: (m: number) => void }) {
 
   useEffect(() => {
     T.current = theme(wrap.current);
+    fx.el = canvas.current;
     const k = (v: boolean) => (e: KeyboardEvent) => { if (e.key === "ArrowUp" || e.key === "w") { keys.current.up = v; e.preventDefault(); } if (e.key === "ArrowDown" || e.key === "s") { keys.current.down = v; e.preventDefault(); } };
     const dn = k(true), up = k(false);
     window.addEventListener("keydown", dn); window.addEventListener("keyup", up);
@@ -36,6 +38,7 @@ function Night({ onEnd }: { onEnd: (m: number) => void }) {
 
   useLoop(
     (dt) => {
+      fx.update(dt);
       const s = m.current;
       if (!size.w || s.over) return;
       const p = ptr.current;
@@ -64,11 +67,12 @@ function Night({ onEnd }: { onEnd: (m: number) => void }) {
       branches.current = branches.current.filter((b) => b.x > -60);
       lamps.current = lamps.current.filter((l) => l.x > -40);
       bats.current = bats.current.filter((b) => b.x > -40);
-      for (const l of lamps.current) if (!l.taken && Math.hypot(l.x - s.x, l.y - s.y) < 28) { l.taken = true; s.energy = Math.min(1, s.energy + 0.3); play("blip"); }
+      for (const l of lamps.current) if (!l.taken && Math.hypot(l.x - s.x, l.y - s.y) < 28) { l.taken = true; s.energy = Math.min(1, s.energy + 0.3); play("blip"); fx.burst(l.x, l.y, "#f2c230", 14, 120, 0); fx.text(l.x, l.y - 26, "+30%", "#d9a21a", 13); }
       const hitBranch = branches.current.some((b) => Math.abs(b.x - s.x) < 18 && Math.abs(s.y - b.gapY) > b.gap / 2 - 10);
       const hitBat = bats.current.some((b) => Math.hypot(b.x - s.x, b.y + Math.sin(b.ph) * 40 - s.y) < 22);
       if (hitBranch || hitBat || s.energy <= 0 || s.y < 6 || s.y > size.h - 6) {
         s.over = true; play("thud");
+        fx.shake(1);
         window.setTimeout(() => onEnd(Math.round(s.dist)), 800);
       }
       setDist(Math.round(s.dist)); setEnergy(s.energy);
@@ -113,6 +117,7 @@ function Night({ onEnd }: { onEnd: (m: number) => void }) {
       c.fillStyle = t.muted; c.globalAlpha = 0.3; c.fillRect(16, 16, 120, 6); c.globalAlpha = 1;
       c.fillStyle = s.energy < 0.25 ? "#e0603a" : "#f2c230"; c.fillRect(16, 16, 120 * Math.max(0, s.energy), 6);
       if (!s.started) label(c, tx("Move your pointer here to fly", "Uçmak için imleci buraya getir"), size.w / 2, size.h / 2 + 40, t.muted, 13);
+      if (T.current) fx.end(c, T.current);
     },
   );
 
