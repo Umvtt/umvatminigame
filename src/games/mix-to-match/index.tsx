@@ -141,6 +141,7 @@ export default function MixToMatch() {
         ))}
       </div>
       <div className="kit-row">
+        <button type="button" className="button button-ghost" onClick={() => { if (shown !== null) return; setDrops({}); setHistory([]); play("tick"); }} disabled={!history.length || shown !== null}>{tx("Clear all", "Hepsini temizle")}</button>
         <button type="button" className="button button-ghost" onClick={undo} disabled={!history.length || shown !== null}>{tx("Undo", "Geri al")}</button>
         <button type="button" className="button" onClick={done} disabled={!mine || shown !== null}>{tx("That's it", "Tamam")} <span className="arrow" aria-hidden>→</span></button>
       </div>
