@@ -972,3 +972,36 @@ main.is-arcade > .page { flex: 1; display: flex; flex-direction: column; }
 .kit-stage { position: relative; width: 100%; height: min(70vh, 620px); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .kit-stage canvas { display: block; }
 .kit-start { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+.kit-stage { touch-action: none; user-select: none; -webkit-user-select: none; }
+.kit-stage.is-square { height: auto; aspect-ratio: 1; max-height: 70vh; max-width: 70vh; margin: 0 auto; }
+.kit { display: grid; gap: 14px; width: 100%; }
+.kit-hud { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.kit-hud b { color: var(--fg); font-weight: 500; }
+.kit-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+.kit-note { text-align: center; margin: 0; }
+.kit-overlay { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 14px; text-align: center; padding: 20px; background: color-mix(in oklab, var(--surface) 70%, transparent); }
+.kit-overlay p { margin: 0; max-width: 42ch; color: var(--muted); }
+
+/* ---------- Echo ---------- */
+.echo-stage { display: grid; gap: 28px; justify-items: center; padding: 20px 0; }
+.echo-pad { width: min(300px, 70vw); aspect-ratio: 1; border-radius: 28px; border: 2px solid var(--fg); background: var(--surface); color: var(--fg); font: 500 18px var(--sans); cursor: pointer; touch-action: none; transition: transform 0.08s var(--ease-out), background 0.08s, box-shadow 0.2s; box-shadow: 0 6px 0 var(--fg); }
+.echo-pad.is-yours { border-color: var(--game); box-shadow: 0 6px 0 var(--game); }
+.echo-pad.is-lit { background: var(--game); color: var(--on-fg, #fff); transform: translateY(4px); box-shadow: 0 2px 0 var(--fg); }
+.echo-line { position: relative; width: min(520px, 86vw); height: 36px; border-top: 1px dashed var(--line-2); }
+.echo-dot { position: absolute; top: -6px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: var(--fg); }
+.echo-tap { position: absolute; top: 14px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: var(--game); }
+.echo-tap.is-off { background: #e0603a; }
+
+/* ---------- Mix to Match ---------- */
+.mix-cards { display: flex; gap: 18px; justify-content: center; }
+.mix-card { margin: 0; display: grid; gap: 8px; text-align: center; padding: 12px 12px 10px; border: 1.5px solid var(--fg); border-radius: 10px; background: var(--surface); box-shadow: 3px 4px 0 var(--line-2); }
+.mix-card figcaption { font-size: 12px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.mix-card.is-judged figcaption { color: var(--fg); }
+.mix-swatch { width: min(200px, 36vw); aspect-ratio: 1; border-radius: 6px; border: 1px solid var(--line-2); display: grid; place-items: center; color: var(--muted); font-size: 12px; transition: background 0.35s var(--ease); }
+.mix-pots { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.mix-pot { position: relative; display: grid; justify-items: center; gap: 6px; width: 86px; padding: 10px 6px; border: 1.5px solid var(--line-2); border-radius: 12px; background: var(--surface); color: var(--fg); cursor: pointer; transition: transform 0.1s var(--ease-out), border-color 0.2s; }
+.mix-pot:hover { border-color: var(--fg); }
+.mix-pot:active { transform: scale(0.95); }
+.mix-pot i { width: 40px; height: 40px; border-radius: 50% 50% 46% 46%; border: 1.5px solid var(--fg); }
+.mix-pot span { font-size: 11px; color: var(--muted); }
+.mix-pot b { position: absolute; top: 4px; right: 6px; font-size: 11px; }
