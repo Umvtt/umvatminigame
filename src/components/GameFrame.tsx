@@ -77,7 +77,7 @@ export default function GameFrame({ game, children }: { game: Game; children?: R
         {intro && (
           <div className="title-card" role="dialog" aria-modal="false" aria-labelledby="title-card-h">
             <div className="title-card-inner">
-              <div className="title-card-art" aria-hidden><Art name={game.art} /></div>
+              <div className="title-card-art" aria-hidden><Art name={game.art} eager /></div>
               <div className="title-card-text">
                 <p className="eyebrow mono">{meta}</p>
                 <h1 id="title-card-h" className="title-card-title" style={vtName(game.slug)}>{game.title}</h1>

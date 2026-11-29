@@ -79,7 +79,7 @@ export default function Home() {
             <span>{tx("Today's pick", "Günün oyunu")}</span>
             <span>{new Date().toLocaleDateString(tx("en", "tr"), { month: "short", day: "numeric" })}</span>
           </span>
-          <span className="today-art" aria-hidden><Art name={pick.art} /></span>
+          <span className="today-art" aria-hidden><Art name={pick.art} eager /></span>
           <span className="today-foot" aria-hidden>
             <span className="today-title">{pick.title}</span>
             <span className="today-desc">{pick.description}</span>
