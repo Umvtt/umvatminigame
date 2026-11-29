@@ -5,7 +5,7 @@ import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
 import { drawSprite, loadSprites } from "../../lib/sprites";
 
-loadSprites(["plane"]);
+loadSprites(["plane", "cloud-1", "cloud-2", "cloud-3", "tuft"]);
 import { tx } from "../../lib/i18n";
 
 export const BEST_KEY = "paper-plane-lab:best";
@@ -97,9 +97,15 @@ export default function PaperPlaneLab() {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const counted = useRef(false);
+  const reduced = useRef(prefersReducedMotion()).current;
+  const camRef = useRef(0);
+  const lastDraw = useRef(0);
+  const dust = useRef<{ x: number; y: number; vx: number; vy: number; life: number }[]>([]);
+  const shake = useRef(0);
+  const landedSeen = useRef(false);
 
   // ---------- drawing ----------
-  const draw = useCallback(() => {
+  const draw = useCallback((now: number = performance.now()) => {
     const el = canvas.current;
     if (!el) return;
     const ctx = el.getContext("2d")!;
@@ -109,7 +115,16 @@ export default function PaperPlaneLab() {
     const s = sim.current?.st;
     const scale = 14; // px per metre
     const px = s ? s.x : 0;
-    const cam = Math.max(0, px * scale - W * 0.35);
+    const dt = Math.min(0.05, Math.max(0, (now - lastDraw.current) / 1000));
+    lastDraw.current = now;
+    // the camera eases after the plane instead of snapping
+    const target = Math.max(0, px * scale - W * 0.35);
+    camRef.current += (target - camRef.current) * Math.min(1, dt * 6);
+    if (!s) camRef.current = 0;
+    const cam = camRef.current;
+    shake.current = Math.max(0, shake.current - dt * 3);
+    ctx.save();
+    if (shake.current > 0) ctx.translate((Math.random() - 0.5) * 8 * shake.current, (Math.random() - 0.5) * 6 * shake.current);
     const toX = (m: number) => 60 + m * scale - cam;
     const toY = (m: number) => GROUND - m * scale * 3.2;
 
@@ -120,23 +135,28 @@ export default function PaperPlaneLab() {
     sky.addColorStop(1, bg);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, GROUND);
-    // drifting clouds (parallax)
-    ctx.strokeStyle = faint;
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 6; i++) {
-      const cx = ((i * 260 - cam * 0.3) % (W + 300) + W + 300) % (W + 300) - 150;
-      const cy = 60 + (i % 3) * 46;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 46, 12, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 30, cy - 8, 30, 10, 0, 0, Math.PI * 2);
-      ctx.stroke();
+    // pen-drawn clouds: far ones small and slow, near ones bigger and faster (parallax + a gentle drift)
+    const drift = reduced ? 0 : now / 1000;
+    for (let i = 0; i < 7; i++) {
+      const depth = 0.15 + (i % 3) * 0.12;
+      const span = W + 420;
+      const cx = (((i * 233 + 90) - cam * depth - drift * (4 + i % 3 * 3)) % span + span) % span - 210;
+      const cy = 46 + ((i * 37) % 3) * 44;
+      ctx.globalAlpha = 0.55 + depth;
+      drawSprite(ctx, `cloud-${(i % 3) + 1}`, cx, cy, 140 + depth * 220);
     }
+    ctx.globalAlpha = 1;
     // ground with distance markers
     ctx.strokeStyle = muted;
     ctx.beginPath();
     ctx.moveTo(0, GROUND);
     ctx.lineTo(W, GROUND);
     ctx.stroke();
+    for (let m = -4; m <= 124; m += 3.7) {
+      const x = toX(m + ((m * 7.3) % 1.5));
+      if (x < -30 || x > W + 30) continue;
+      drawSprite(ctx, "tuft", x, GROUND - 9, 24);
+    }
     ctx.font = "500 11px 'JetBrains Mono', monospace";
     ctx.textAlign = "center";
     for (let m = 0; m <= 120; m += 5) {
@@ -183,9 +203,31 @@ export default function PaperPlaneLab() {
     }
     // the plane
     const set = settingsRef.current;
-    const x = toX(s ? s.x : 0), y = toY(s ? s.y : LAUNCH_Y);
-    const th = s ? s.th : (set.angle * Math.PI) / 180;
-    const len = 26 + set.wing * 10;
+    const charging = !s && powerRef.current > 0 && chargeStart.current > 0;
+    const pull = charging ? powerRef.current : 0;
+    const bob = !s && !reduced ? Math.sin(now / 520) * 2.5 : 0;
+    const x = toX(s ? s.x : 0) - pull * 18, y = toY(s ? s.y : LAUNCH_Y) + bob + pull * 4;
+    const th = s ? s.th : (set.angle * Math.PI) / 180 + pull * 0.12;
+    const len = 40 + set.wing * 14;
+    // speed lines behind a fast plane
+    if (s && !s.done) {
+      const v = Math.hypot(s.vx, s.vy);
+      if (v > 4) {
+        ctx.strokeStyle = muted;
+        ctx.lineWidth = 1.2;
+        const ang = Math.atan2(-s.vy, s.vx);
+        for (let k = 0; k < 3; k++) {
+          const off = (k - 1) * 9, back = len * 0.9 + k * 6, l = 8 + v * 1.6;
+          const bx = x - Math.cos(ang) * back - Math.sin(ang) * off, by = y - Math.sin(ang) * back + Math.cos(ang) * off;
+          ctx.globalAlpha = 0.35;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx - Math.cos(ang) * l, by - Math.sin(ang) * l);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-th);
@@ -207,13 +249,31 @@ export default function PaperPlaneLab() {
     ctx.arc(len * 0.9, 0, 1.5 + set.nose * 3, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+    // landing: a puff of dust (and a jolt if it came in hard)
+    if (s?.done && !landedSeen.current) {
+      landedSeen.current = true;
+      const hard = Math.hypot(s.vx, s.vy);
+      if (!reduced) shake.current = Math.min(1, hard / 12);
+      for (let k = 0; k < 14; k++) dust.current.push({ x, y: GROUND - 2, vx: (Math.random() - 0.3) * 60, vy: -20 - Math.random() * 40, life: 1 });
+    }
+    ctx.fillStyle = muted;
+    dust.current = dust.current.filter((d) => (d.life -= dt * 1.4) > 0);
+    for (const d of dust.current) {
+      d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 60 * dt;
+      ctx.globalAlpha = d.life * 0.5;
+      ctx.beginPath();
+      ctx.arc(d.x, Math.min(GROUND - 1, d.y), 2 + (1 - d.life) * 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     // landing label
     if (s?.done) {
       ctx.fillStyle = fg;
       ctx.font = "500 13px 'JetBrains Mono', monospace";
-      ctx.fillText(`${s.x.toFixed(1)} m`, x, y - 22);
+      ctx.fillText(`${s.x.toFixed(1)} m`, x, y - 26);
     }
-  }, []);
+    ctx.restore();
+  }, [reduced]);
 
   // size the canvas once (and on theme change)
   useEffect(() => {
@@ -222,10 +282,10 @@ export default function PaperPlaneLab() {
     el.width = W * dpr;
     el.height = H * dpr;
     el.getContext("2d")!.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw();
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    mq.addEventListener("change", draw);
-    return () => { mq.removeEventListener("change", draw); cancelAnimationFrame(raf.current); };
+    let loop = 0;
+    const frame = (now: number) => { draw(now); loop = requestAnimationFrame(frame); };
+    loop = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(loop); cancelAnimationFrame(raf.current); };
   }, [draw]);
 
   // redraw the plane on the stand as settings change
@@ -256,6 +316,8 @@ export default function PaperPlaneLab() {
     if (phase !== "charging") return;
     cancelAnimationFrame(raf.current);
     const f = makeFlight(settingsRef.current, powerRef.current);
+    chargeStart.current = 0;
+    landedSeen.current = false;
     sim.current = f;
     trail.current = [0, LAUNCH_Y];
     setPhase("flying");
@@ -268,7 +330,6 @@ export default function PaperPlaneLab() {
       acc += Math.min(0.05, (now - last) / 1000);
       last = now;
       while (acc >= 1 / 240) { f.step(1 / 240); acc -= 1 / 240; if (++n % 12 === 0) trail.current.push(f.st.x, f.st.y); }
-      draw();
       if (f.st.done) {
         const r = f.result();
         setFlight(r);
@@ -277,7 +338,6 @@ export default function PaperPlaneLab() {
         setNewBest(nb && bestRef.current > 0);
         if (nb) setBest(+r.dist.toFixed(1));
         play(nb ? "chord" : r.outcome === "glided" ? "success" : "thud");
-        draw();
         return;
       }
       raf.current = requestAnimationFrame(tick);
