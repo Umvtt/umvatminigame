@@ -8,6 +8,7 @@ import { drawSprite, loadSprites } from "../../lib/sprites";
 
 loadSprites(["planet", "moon"]);
 import { tx } from "../../lib/i18n";
+import { sketchify } from "../_kit/sketch";
 
 // Physics (unchanged from the original): a fixed logical space, scaled to fit the screen.
 const PLANET_R = 34;
@@ -65,7 +66,7 @@ export default function MakeAMoon() {
     const { W, H } = LAYOUTS[layout];
     const CX = W / 2, CY = H / 2;
     const el = canvas.current!;
-    const ctx = el.getContext("2d")!;
+    const ctx = sketchify(el.getContext("2d"))!;
     const reduced = prefersReducedMotion();
     let raf = 0;
     let last = performance.now();
@@ -111,7 +112,7 @@ export default function MakeAMoon() {
       bg = document.createElement("canvas");
       bg.width = W * dpr;
       bg.height = H * dpr;
-      const b = bg.getContext("2d")!;
+      const b = sketchify(bg.getContext("2d"))!;
       b.scale(dpr, dpr);
       b.fillStyle = rgba(c.bg);
       b.fillRect(0, 0, W, H);

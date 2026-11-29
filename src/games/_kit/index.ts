@@ -8,3 +8,4 @@ export { Fx } from "./fx";
 export { confetti, sparkle, nudge } from "../../lib/celebrate";
 export { theme, ink, hatch, rr, circle, label, clamp, lerp, rand, tint, type Theme } from "./draw";
 export { drawSprite, drawSpriteRect, loadSprites, sprite, gameArt, isDark } from "../../lib/sprites";
+export { sketchify } from "./sketch";

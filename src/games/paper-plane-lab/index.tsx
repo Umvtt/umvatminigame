@@ -7,6 +7,7 @@ import { drawSprite, loadSprites } from "../../lib/sprites";
 
 loadSprites(["plane", "cloud-1", "cloud-2", "cloud-3", "tuft"]);
 import { tx } from "../../lib/i18n";
+import { sketchify } from "../_kit/sketch";
 
 export const BEST_KEY = "paper-plane-lab:best";
 type Settings = { wing: number; nose: number; angle: number };
@@ -108,7 +109,7 @@ export default function PaperPlaneLab() {
   const draw = useCallback((now: number = performance.now()) => {
     const el = canvas.current;
     if (!el) return;
-    const ctx = el.getContext("2d")!;
+    const ctx = sketchify(el.getContext("2d"))!;
     const cs = getComputedStyle(el);
     const v = (n: string, f: string) => cs.getPropertyValue(n).trim() || f;
     const fg = v("--fg", "#eee"), muted = v("--muted", "#999"), faint = v("--faint", "#666"), accent = v("--game", "#8ec5e8"), bg = v("--bg", "#0b0b0c"), bg2 = v("--bg-2", "#111");
