@@ -1113,3 +1113,21 @@ html:not(.first-visit) .line > span, html:not(.first-visit) .fade-in { animation
 .sl-piece i { border: 1.5px solid var(--fg); border-radius: 3px; }
 .sl-piece.is-sel { border-color: var(--game); box-shadow: 0 0 0 3px var(--game-soft); transform: translateY(-2px); }
 .cat-mood.is-stir { color: #d9a21a; } .cat-mood.is-awake { color: #e0603a; font-weight: 600; }
+
+/* Pen feel for games built from page elements (canvas games are sketched by the kit):
+   edges wobble like ink, and big flat fills get shadow-side hatching like the pictures. */
+.arcade-play:not(:has(canvas, .cu-frame, .bp-field)) { filter: url(#pen); }
+/* where something keeps moving, only the still parts get the pen wobble (filters are costly to repaint) */
+:is(.cu-options, .bp-input-row, .kit-hud) { filter: url(#pen); }
+.arcade-play:not(:has(canvas, .cu-frame, .bp-field)) .kit-hud { filter: none; }
+.arcade-play:not(:has(canvas)) :is(button, input, [class*="card"], [class*="tile"], [class*="cell"], [class*="swatch"], [class*="panel"], [class*="screen"]) { border-width: max(1.5px, 1px); }
+.sock-grid, .sl-shelf, .st-board, .fold-grid, .lia-scene, .mix-card { position: relative; }
+:is(.pen-fill, .bp-field, .sock-grid, .sl-shelf, .st-board, .fold-grid, .lia-scene, .cu-frame)::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: repeating-linear-gradient(-45deg, var(--fg) 0 1px, transparent 1px 6px);
+  opacity: .22;
+  -webkit-mask: linear-gradient(135deg, transparent 52%, #000 70%);
+          mask: linear-gradient(135deg, transparent 52%, #000 70%);
+}
+.bp-field::after { background: repeating-linear-gradient(-45deg, #ffffff 0 1px, transparent 1px 6px); opacity: .1; z-index: 1; }
+.arcade-play:not(:has(canvas)) :is(button, input) { border-width: 1.5px; }

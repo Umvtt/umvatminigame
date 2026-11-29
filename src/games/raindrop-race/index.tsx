@@ -8,6 +8,7 @@ import { drawSprite, loadSprites } from "../../lib/sprites";
 
 loadSprites(["drop"]);
 import { tx } from "../../lib/i18n";
+import { sketchify } from "../_kit/sketch";
 
 export const STATS_KEY = "raindrop-race:stats";
 const NAMES = ["A", "B", "C", "D", "E"];
@@ -45,7 +46,7 @@ export default function RaindropRace() {
     const { W, H } = LAYOUTS[layout];
     const START = 70, FINISH = H - 60;
     const el = canvas.current!;
-    const ctx = el.getContext("2d")!;
+    const ctx = sketchify(el.getContext("2d"))!;
     const reduced = prefersReducedMotion();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     el.width = W * dpr;
@@ -80,7 +81,7 @@ export default function RaindropRace() {
       bg = document.createElement("canvas");
       bg.width = W * dpr;
       bg.height = H * dpr;
-      const b = bg.getContext("2d")!;
+      const b = sketchify(bg.getContext("2d"))!;
       b.scale(dpr, dpr);
       const g = b.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, c.dark ? "#0d1418" : "#dfe6e8");

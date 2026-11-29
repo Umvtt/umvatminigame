@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { sketchify } from "./sketch";
 
 /**
  * A crisp canvas that fills its wrapper: handles device pixel ratio and resizing.
@@ -19,7 +20,9 @@ export function useCanvas<T extends HTMLElement = HTMLDivElement>() {
       cv.height = Math.round(r.height * dpr);
       cv.style.width = `${r.width}px`;
       cv.style.height = `${r.height}px`;
-      cv.getContext("2d")?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const g = cv.getContext("2d");
+      g?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sketchify(g, { ink: getComputedStyle(el).getPropertyValue("--fg").trim() || undefined });
       setSize({ w: r.width, h: r.height, dpr });
     };
     fit();
