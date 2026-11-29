@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
+import { nudge, sparkle } from "../../lib/celebrate";
 import { play } from "../../lib/sound";
 import { gameArt, readBest, saveBest } from "../_kit";
 
@@ -89,6 +90,7 @@ export default function MixToMatch() {
     // a small bonus for doing it in few drops
     const sc = Math.min(100, match(mine, target.color) + Math.max(0, 6 - used));
     setShown(sc);
+    window.setTimeout(() => (sc >= 85 ? sparkle : nudge)(document.querySelector(".mix-card:nth-child(2)")), 30);
     play(sc >= 90 ? "success" : "blip");
     window.setTimeout(() => {
       const all = [...scores, sc];

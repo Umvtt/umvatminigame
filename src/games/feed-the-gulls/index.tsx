@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, drawSprite, drawSpriteRect, ink, label, loadSprites, rand, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, drawSpriteRect, Fx, ink, label, loadSprites, rand, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
 
 loadSprites(["gull-up", "gull-down", "simit", "ferry"]);
 
@@ -18,6 +18,8 @@ function Ferry({ onEnd }: { onEnd: (caught: number) => void }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
+  const accent = () => T.current?.accent ?? "#888";
   const gulls = useRef<Gull[]>([]);
   const simit = useRef<Simit | null>(null);
   const aim = useRef<{ x: number; y: number } | null>(null);
@@ -28,7 +30,7 @@ function Ferry({ onEnd }: { onEnd: (caught: number) => void }) {
   const caughtRef = useRef(0);
   const over = useRef(false);
 
-  useEffect(() => { T.current = theme(wrap.current); }, [wrap]);
+  useEffect(() => { T.current = theme(wrap.current); fx.el = canvas.current; }, [wrap]);
 
   const origin = () => ({ x: 70, y: size.h - 96 });
   const spawn = (): Gull => {
@@ -39,6 +41,7 @@ function Ferry({ onEnd }: { onEnd: (caught: number) => void }) {
 
   useLoop(
     (dt) => {
+      fx.update(dt);
       if (!size.w || over.current) return;
       clock.current += dt;
       while (gulls.current.length < 3) gulls.current.push(spawn());
@@ -73,11 +76,13 @@ function Ferry({ onEnd }: { onEnd: (caught: number) => void }) {
           if (!g.fed && Math.hypot(g.x - s.x, g.y - s.y) < 30) {
             g.fed = 0.01; s.live = false;
             caughtRef.current++; setCaught(caughtRef.current);
+            fx.burst(g.x, g.y, "#c98a3e", 14, 160); fx.text(g.x, g.y - 34, "+1", accent(), 18);
             play("success");
             break;
           }
         }
         if (s.live && (s.y > size.h - 40 || s.x > size.w + 40 || s.x < -40)) {
+          if (s.y > size.h - 40) fx.burst(s.x, size.h - 40, "#8ec3f2", 10, 120);
           s.live = false; play("tick");
           wind.current = rand(-1, 1) * Math.min(220, 40 + thrown * 10);
         }
@@ -130,6 +135,7 @@ function Ferry({ onEnd }: { onEnd: (caught: number) => void }) {
         for (let i = 1; i < 6; i++) { const tt = i * 0.06; c.beginPath(); circle(c, o.x + Math.cos(a) * v * tt + 0.5 * w * tt * tt, o.y + Math.sin(a) * v * tt + 0.5 * GRAV * tt * tt, 2.5); c.fill(); }
       }
       if (!s?.live && !drawSprite(c, "simit", o.x, o.y, 22)) ink(c, t, () => { circle(c, o.x, o.y, 8); circle(c, o.x, o.y, 3); }, "#c98a3e", 1.5);
+      if (T.current) fx.end(c, T.current);
     },
   );
 

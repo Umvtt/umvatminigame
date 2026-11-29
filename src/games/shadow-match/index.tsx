@@ -3,6 +3,7 @@ import Result from "../../components/Result";
 import { formatSeconds } from "../../lib/format";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
+import { sparkle } from "../../lib/celebrate";
 import { play } from "../../lib/sound";
 import { hatch, ink, saveBest, readBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
 
@@ -58,6 +59,7 @@ function Puzzle({ index, onSolved }: { index: number; onSolved: (moves: number) 
     play("tick");
     if (same(shadowOf(next), init.target)) {
       setSolved(true);
+      sparkle(wrap.current);
       play("success");
       window.setTimeout(() => onSolved(moves + 1), 900);
     }

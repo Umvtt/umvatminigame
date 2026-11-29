@@ -4,7 +4,7 @@ import { formatSeconds } from "../../lib/format";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, ink, saveBest, readBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, Fx, ink, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
 
 export const BEST_KEY = "untangle:best";
 const LEVELS = [4, 5, 6, 7]; // number of lines used to build each puzzle
@@ -47,13 +47,15 @@ function Board({ level, onSolved }: { level: number; onSolved: (moves: number) =
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
+  const accent = () => T.current?.accent ?? "#888";
   const g = useRef<Graph | null>(null);
   const drag = useRef(-1);
   const [moves, setMoves] = useState(0);
   const [crossings, setCrossings] = useState(0);
   const done = useRef(false);
 
-  useEffect(() => { T.current = theme(wrap.current); }, [wrap]);
+  useEffect(() => { T.current = theme(wrap.current); fx.el = canvas.current; }, [wrap]);
 
   const bad = () => {
     const G = g.current!;
@@ -66,7 +68,8 @@ function Board({ level, onSolved }: { level: number; onSolved: (moves: number) =
   };
 
   useLoop(
-    () => {
+    (dt) => {
+      fx.update(dt);
       if (!size.w) return;
       if (!g.current) {
         const G = makeGraph(LEVELS[level]);
@@ -92,7 +95,7 @@ function Board({ level, onSolved }: { level: number; onSolved: (moves: number) =
           setMoves((m) => m + 1);
           const n = bad().size;
           setCrossings(n);
-          if (n === 0 && !done.current) { done.current = true; play("success"); window.setTimeout(() => onSolved(moves + 1), 800); }
+          if (n === 0 && !done.current) { done.current = true; play("success"); G.pts.forEach((q) => fx.burst(q.x, q.y, accent(), 6, 110)); window.setTimeout(() => onSolved(moves + 1), 800); }
         }
       }
     },
@@ -107,6 +110,7 @@ function Board({ level, onSolved }: { level: number; onSolved: (moves: number) =
         c.beginPath(); c.moveTo(G.pts[a].x, G.pts[a].y); c.lineTo(G.pts[b].x, G.pts[b].y); c.stroke();
       });
       G.pts.forEach((q, i) => ink(c, t, () => circle(c, q.x, q.y, i === drag.current ? 12 : 10), done.current ? t.soft : t.surface, 2));
+      if (T.current) fx.end(c, T.current);
     },
   );
 

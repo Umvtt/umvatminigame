@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { drawSpriteRect, hatch, ink, label, loadSprites, readBest, rr, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { drawSpriteRect, Fx, hatch, ink, label, loadSprites, readBest, rr, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
 
 loadSprites(["book", "box", "crate"]);
 
@@ -19,6 +19,8 @@ function Tower({ onEnd }: { onEnd: (h: number) => void }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
+  const accent = () => T.current?.accent ?? "#888";
   const stack = useRef<Block[]>([]);
   const cur = useRef({ x: 0, dir: 1, speed: 160 });
   const falling = useRef<Falling[]>([]);
@@ -31,6 +33,7 @@ function Tower({ onEnd }: { onEnd: (h: number) => void }) {
 
   useEffect(() => {
     T.current = theme(wrap.current);
+    fx.el = canvas.current;
     const k = (e: KeyboardEvent) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); drop.current = true; } };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
@@ -38,6 +41,7 @@ function Tower({ onEnd }: { onEnd: (h: number) => void }) {
 
   useLoop(
     (dt) => {
+      fx.update(dt);
       if (!size.w || over.current) return;
       if (!stack.current.length) {
         const w = Math.min(220, size.w * 0.5);
@@ -61,10 +65,12 @@ function Tower({ onEnd }: { onEnd: (h: number) => void }) {
           if (combo.current >= 3) { right = Math.min(top.x + top.w + 8, top.x + 260); combo.current = 0; setMsg(tx("Three perfect in a row: it grows back.", "Üst üste üç kusursuz: geri büyüdü.")); }
           else setMsg(tx("Perfect.", "Kusursuz."));
           play("success");
+          fx.burst(c.x + top.w / 2, baseY + cam.current + H / 2, accent(), 16, 150); fx.text(c.x + top.w / 2, baseY + cam.current - 16, tx("Perfect!", "Kusursuz!"), accent());
         } else if (right - left <= 0) {
           falling.current.push({ x: c.x, y: baseY, w: top.w, vy: 0, vr: (Math.random() - 0.5) * 3, r: 0, kind: n % 4 });
           over.current = true;
           play("thud");
+          fx.shake(1);
           window.setTimeout(() => onEnd(n - 1), 900);
           return;
         } else {
@@ -109,6 +115,7 @@ function Tower({ onEnd }: { onEnd: (h: number) => void }) {
       }
       g.restore();
       label(g, `${stack.current.length - 1}`, size.w - 18, 22, t.muted, 14, "right");
+      if (T.current) fx.end(g, T.current);
     },
   );
 

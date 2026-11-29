@@ -3,6 +3,7 @@ import Result from "../../components/Result";
 import { formatSeconds } from "../../lib/format";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
+import { sparkle } from "../../lib/celebrate";
 import { play } from "../../lib/sound";
 import { readBest, saveBest } from "../_kit";
 
@@ -66,6 +67,7 @@ function Basket({ level, onDone }: { level: number; onDone: (penalties: number) 
     if (same(socks[sel].kind, s.kind)) {
       const next = socks.map((x, k) => (k === i || k === sel ? { ...x, gone: true } : x));
       setSocks(next); setSel(null); play("success");
+      sparkle(document.querySelectorAll(".sock")[i]);
       if (next.filter((x) => !x.gone).length === 1) window.setTimeout(() => onDone(pen), 700);
     } else {
       setWrong([sel, i]); setSel(null); setPen(pen + PENALTY); play("thud");

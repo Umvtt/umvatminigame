@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, drawSprite, drawSpriteRect, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, drawSpriteRect, Fx, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
 
 loadSprites(["ant", "crumb", "anthill", "puddle", "anthouse", "spider"]);
 
@@ -27,6 +27,8 @@ function Field({ level, onDone }: { level: number; onDone: (saved: number) => vo
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
+  const accent = () => T.current?.accent ?? "#888";
   const L = LEVELS[level];
   const crumbs = useRef<{ x: number; y: number }[]>([]);
   const ants = useRef<Ant[]>([]);
@@ -37,7 +39,7 @@ function Field({ level, onDone }: { level: number; onDone: (saved: number) => vo
   const [saved, setSaved] = useState(0);
   const finished = useRef(false);
 
-  useEffect(() => { T.current = theme(wrap.current); }, [wrap]);
+  useEffect(() => { T.current = theme(wrap.current); fx.el = canvas.current; }, [wrap]);
 
   const geo = () => {
     const m = Math.min(size.w, size.h);
@@ -51,6 +53,7 @@ function Field({ level, onDone }: { level: number; onDone: (saved: number) => vo
 
   useLoop(
     (dt) => {
+      fx.update(dt);
       if (!size.w) return;
       const p = ptr.current;
       if (p.pressed) {
@@ -81,11 +84,12 @@ function Field({ level, onDone }: { level: number; onDone: (saved: number) => vo
         a.x += Math.cos(a.a) * SPEED * dt;
         a.y += Math.sin(a.a) * SPEED * dt;
         if (Math.hypot(tg.x - a.x, tg.y - a.y) < 14) {
-          if (a.target >= path.length - 1) { a.home = true; setSaved((s) => s + 1); play("blip"); }
+          if (a.target >= path.length - 1) { a.home = true; setSaved((s) => s + 1); play("blip"); fx.burst(tg.x, tg.y, accent(), 6, 90); fx.text(tg.x, tg.y - 26, "+1", accent(), 13); }
           else a.target++;
         }
         if (g.puddles.some((q) => Math.hypot(q.x - a.x, q.y - a.y) < q.r) || g.spiders.some((s) => Math.hypot(s.x - a.x, s.y - a.y) < s.r + 4) || a.x < -10 || a.y < -10 || a.x > size.w + 10 || a.y > size.h + 10) {
           a.alive = false;
+          fx.burst(a.x, a.y, "#7fb2e0", 8, 80);
         }
       }
       if (!finished.current && spawned.current >= ANTS && active === 0) {
@@ -124,6 +128,7 @@ function Field({ level, onDone }: { level: number; onDone: (saved: number) => vo
         c.strokeStyle = t.fg; c.lineWidth = 1; c.beginPath(); for (const x of [-3, 1, 4]) { c.moveTo(x, 0); c.lineTo(x - 2, -6); c.moveTo(x, 0); c.lineTo(x - 2, 6); } c.stroke();
         c.restore();
       }
+      if (T.current) fx.end(c, T.current);
     },
   );
 

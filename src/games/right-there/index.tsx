@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, ink, label, saveBest, readBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
+import { circle, Fx, ink, label, readBest, saveBest, theme, useCanvas, useLoop, type Theme } from "../_kit";
 
 export const BEST_KEY = "right-there:best";
 const TAU = Math.PI * 2;
@@ -11,12 +11,14 @@ const TAU = Math.PI * 2;
 function Wheel({ onEnd }: { onEnd: (hits: number) => void }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
+  const accent = () => T.current?.accent ?? "#888";
   const st = useRef({ a: -Math.PI / 2, speed: 1.5, dir: 1, target: 0.6, width: 0.7, hits: 0, lives: 3, flash: 0, ok: true, over: false });
   const [hits, setHits] = useState(0);
   const [lives, setLives] = useState(3);
   const [msg, setMsg] = useState(() => tx("Tap (or press Space) when the pointer is inside the mark.", "İbre işaretin içindeyken dokun (ya da boşluğa bas)."));
 
-  useEffect(() => { T.current = theme(wrap.current); }, [wrap]);
+  useEffect(() => { T.current = theme(wrap.current); fx.el = canvas.current; }, [wrap]);
 
   const tap = () => {
     const s = st.current;
@@ -26,6 +28,7 @@ function Wheel({ onEnd }: { onEnd: (hits: number) => void }) {
     s.flash = 1; s.ok = ok;
     if (ok) {
       s.hits++; setHits(s.hits);
+      { const R = Math.min(size.w, size.h) * 0.38; const x = size.w / 2 + Math.cos(s.a) * R * 0.9, y = size.h / 2 + Math.sin(s.a) * R * 0.9; fx.burst(x, y, accent(), 14, 150); fx.text(x, y - 26, Math.abs(d) < s.width / 6 ? tx("Perfect!", "Tam!") : "+1", accent(), 16); }
       const precise = Math.abs(d) < s.width / 6;
       setMsg(precise ? tx("Dead centre!", "Tam ortası!") : tx("In.", "İçinde."));
       play(precise ? "success" : "blip");
@@ -35,6 +38,7 @@ function Wheel({ onEnd }: { onEnd: (hits: number) => void }) {
       s.target = Math.random() * TAU;
     } else {
       s.lives--; setLives(s.lives);
+      fx.shake(0.8);
       setMsg(tx("Missed.", "Kaçtı."));
       play("thud");
       if (s.lives <= 0) { s.over = true; window.setTimeout(() => onEnd(s.hits), 800); }
@@ -47,7 +51,8 @@ function Wheel({ onEnd }: { onEnd: (hits: number) => void }) {
   });
 
   useLoop(
-    (dt) => { const s = st.current; if (s.over) return; s.a += s.speed * s.dir * dt; s.flash = Math.max(0, s.flash - dt * 3); },
+    (dt) => {
+      fx.update(dt); const s = st.current; if (s.over) return; s.a += s.speed * s.dir * dt; s.flash = Math.max(0, s.flash - dt * 3); },
     () => {
       const c = ctx(), t = T.current, s = st.current;
       if (!c || !t || !size.w) return;
@@ -64,6 +69,7 @@ function Wheel({ onEnd }: { onEnd: (hits: number) => void }) {
       c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(s.a) * R * 0.92, cy + Math.sin(s.a) * R * 0.92); c.stroke();
       ink(c, t, () => circle(c, cx, cy, 10), t.fg);
       label(c, String(s.hits), cx, cy + R + 28, t.fg, 18, "center", 600);
+      if (T.current) fx.end(c, T.current);
     },
   );
 

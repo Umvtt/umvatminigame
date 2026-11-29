@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, drawSprite, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, Fx, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
 
 loadSprites(["bubble", "bubble-tough"]);
 
@@ -17,6 +17,8 @@ function Sheet({ onEnd }: { onEnd: (score: number, best: number) => void }) {
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
+  const accent = () => T.current?.accent ?? "#888";
   const bubbles = useRef<Bubble[]>([]);
   const scroll = useRef(0);
   const rows = useRef(0);
@@ -31,13 +33,14 @@ function Sheet({ onEnd }: { onEnd: (score: number, best: number) => void }) {
   const done = useRef(false);
   const touched = useRef(new Set<Bubble>());
 
-  useEffect(() => { T.current = theme(wrap.current); }, [wrap]);
+  useEffect(() => { T.current = theme(wrap.current); fx.el = canvas.current; }, [wrap]);
 
   const COLS = () => Math.max(5, Math.min(9, Math.floor(size.w / 72)));
   const cell = () => size.w / COLS();
 
   useLoop(
     (dt) => {
+      fx.update(dt);
       if (!size.w || done.current) return;
       clock.current += dt;
       const speed = 24 + clock.current * 1.5;
@@ -85,6 +88,7 @@ function Sheet({ onEnd }: { onEnd: (score: number, best: number) => void }) {
           const pts = (b.kind === "t" ? 3 : 1) * m;
           addScore(pts);
           pops.current.push({ x, y, t: 1, text: `+${pts}` });
+          fx.burst(x, y, accent(), 5, 110, 0);
           play("tap");
         }
       }
@@ -122,6 +126,7 @@ function Sheet({ onEnd }: { onEnd: (score: number, best: number) => void }) {
       }
       for (const q of pops.current) { g.globalAlpha = Math.max(0, q.t); label(g, q.text, q.x, q.y, q.text.startsWith("-") ? "#e0603a" : t.accent, 14, "center", 600); }
       g.globalAlpha = 1;
+      if (T.current) fx.end(g, T.current);
     },
   );
 

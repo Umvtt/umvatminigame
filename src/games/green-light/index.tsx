@@ -3,7 +3,7 @@ import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
 import { play } from "../../lib/sound";
-import { circle, drawSprite, drawSpriteRect, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
+import { circle, drawSprite, drawSpriteRect, Fx, ink, label, loadSprites, readBest, saveBest, theme, useCanvas, useLoop, usePointer, type Theme } from "../_kit";
 
 loadSprites(["car-a", "car-b", "car-c", "trafficlight"]);
 
@@ -20,6 +20,8 @@ function Junction({ onEnd }: { onEnd: (passed: number, why: "crash" | "jam") => 
   const { wrap, canvas, size, ctx } = useCanvas();
   const ptr = usePointer(wrap);
   const T = useRef<Theme | null>(null);
+  const [fx] = useState(() => new Fx());
+  const accent = () => T.current?.accent ?? "#888";
   const cars = useRef<Car[]>([]);
   const green = useRef({ h: true, v: false });
   const clock = useRef(0);
@@ -32,6 +34,7 @@ function Junction({ onEnd }: { onEnd: (passed: number, why: "crash" | "jam") => 
 
   useEffect(() => {
     T.current = theme(wrap.current);
+    fx.el = canvas.current;
     const k = (e: KeyboardEvent) => {
       if (e.key === "h" || e.key === "ArrowLeft" || e.key === "ArrowRight") { green.current.h = !green.current.h; setTick((n) => n + 1); play("tick"); }
       if (e.key === "v" || e.key === "ArrowUp" || e.key === "ArrowDown") { green.current.v = !green.current.v; setTick((n) => n + 1); play("tick"); }
@@ -55,6 +58,7 @@ function Junction({ onEnd }: { onEnd: (passed: number, why: "crash" | "jam") => 
 
   useLoop(
     (dt) => {
+      fx.update(dt);
       if (!size.w || over.current) return;
       clock.current += dt;
       const p = ptr.current;
@@ -84,7 +88,7 @@ function Junction({ onEnd }: { onEnd: (passed: number, why: "crash" | "jam") => 
         const want = limit - c.s < 50 ? 0 : 110;
         c.v += (want - c.v) * Math.min(1, dt * 4);
         c.s = Math.min(limit === Infinity ? c.s + c.v * dt : Math.max(c.s, Math.min(limit, c.s + c.v * dt)), c.s + c.v * dt);
-        if (!c.passed && c.s > len(c.dir) / 2 + ROAD / 2 + CAR_L) { c.passed = true; setPassed((n) => n + 1); }
+        if (!c.passed && c.s > len(c.dir) / 2 + ROAD / 2 + CAR_L) { c.passed = true; setPassed((n) => n + 1); { const p = geo(c); fx.text(p.x, p.y - 18, "+1", accent(), 12); } }
         if (c.s > len(c.dir) + CAR_L * 2) c.gone = true;
       }
       cars.current = cars.current.filter((c) => !c.gone);
@@ -96,6 +100,7 @@ function Junction({ onEnd }: { onEnd: (passed: number, why: "crash" | "jam") => 
         if (A.x < B.x + B.w && B.x < A.x + A.w && A.y < B.y + B.h && B.y < A.y + A.h) {
           a.gone = b.gone = true;
           boom.current = { x: (A.x + B.x) / 2 + 10, y: (A.y + B.y) / 2 + 10, t: 1 };
+          fx.shake(1); fx.burst(boom.current.x, boom.current.y, "#ff5a4f", 14, 180);
           play("thud");
           setCrashes((n) => {
             if (n + 1 >= 3) { over.current = true; window.setTimeout(() => onEnd(passed, "crash"), 800); }
@@ -149,6 +154,7 @@ function Junction({ onEnd }: { onEnd: (passed: number, why: "crash" | "jam") => 
         for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, r1 = 10, r2 = 28 * (1.4 - boom.current.t); g.beginPath(); g.moveTo(boom.current.x + Math.cos(a) * r1, boom.current.y + Math.sin(a) * r1); g.lineTo(boom.current.x + Math.cos(a) * r2, boom.current.y + Math.sin(a) * r2); g.stroke(); }
         g.globalAlpha = 1;
       }
+      if (T.current) fx.end(g, T.current);
     },
   );
 

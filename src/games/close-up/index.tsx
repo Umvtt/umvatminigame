@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Result from "../../components/Result";
 import { tx } from "../../lib/i18n";
 import { markPlayed } from "../../lib/progress";
+import { nudge, sparkle } from "../../lib/celebrate";
 import { play } from "../../lib/sound";
 import { readBest, saveBest } from "../_kit";
 
@@ -60,6 +61,7 @@ export default function CloseUp() {
     const ok = opt === q.answer;
     const pts = ok ? Math.max(10, Math.round(100 * (1 - t))) : 0;
     if (ok) { setPoints((p) => p + pts); setRight((r) => r + 1); }
+    (ok ? sparkle : nudge)(document.querySelector(".cu-frame"));
     play(ok ? "success" : "thud");
     window.setTimeout(() => {
       if (i + 1 >= ROUNDS) {

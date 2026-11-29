@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { usePlayed } from "../lib/progress";
 import { suggestNext } from "../util";
 import ShareButton from "./ShareButton";
+import { useEffect, useRef } from "react";
+import { confetti } from "../lib/celebrate";
 import { tx } from "../lib/i18n";
 
 /**
@@ -24,8 +26,12 @@ export default function Result({
 }) {
   const played = usePlayed();
   const next = suggestNext(slug, played);
+  // a new personal best gets confetti
+  const box = useRef<HTMLElement>(null);
+  const best = typeof eyebrow === "string" && /new best|yeni rekor/i.test(eyebrow);
+  useEffect(() => { if (best) window.setTimeout(() => confetti(box.current?.querySelector(".result-title") ?? undefined), 150); }, [best]);
   return (
-    <section className="result" aria-live="polite" data-game={slug}>
+    <section ref={box} className={`result ${best ? "is-best" : ""}`} aria-live="polite" data-game={slug}>
       <div className="result-head">
         <div>
           <p className="eyebrow mono">{eyebrow}</p>

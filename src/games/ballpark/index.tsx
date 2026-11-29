@@ -3,6 +3,7 @@ import Result from "../../components/Result";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { prefersReducedMotion } from "../../hooks/useReducedMotion";
 import { markPlayed } from "../../lib/progress";
+import { confetti, sparkle } from "../../lib/celebrate";
 import { play } from "../../lib/sound";
 import { useOnStart } from "../_kit";
 import { tx } from "../../lib/i18n";
@@ -175,6 +176,8 @@ export default function Ballpark() {
     setPhase("reveal");
     play("reveal");
     if (Math.abs(r) < 0.15) window.setTimeout(() => play("success"), 650);
+    if (Math.abs(r) < 0.08) window.setTimeout(() => confetti(document.querySelector(".bp-reveal") ?? undefined, 24), 650);
+    else if (Math.abs(r) < 0.15) window.setTimeout(() => sparkle(document.querySelector(".bp-reveal")), 650);
   };
 
   const next = () => {

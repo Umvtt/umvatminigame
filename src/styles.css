@@ -1062,3 +1062,12 @@ html:not(.first-visit) .line > span, html:not(.first-visit) .fade-in { animation
 .mix-jar { position: relative; width: 52px; height: 52px; }
 .mix-jar img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mix-pot .mix-jar i { position: absolute; left: 32%; right: 32%; top: 40%; bottom: 22%; width: auto; height: auto; border-radius: 40%; border: 0; opacity: 0.9; }
+
+/* Ballpark: a little screen, framed like the drawing, with glowing dots and scanlines */
+.bp-field { border: 2px solid var(--fg); border-radius: 16px; background: radial-gradient(120% 90% at 50% 40%, #152024 0%, #0b1012 70%); box-shadow: 0 0 0 6px var(--surface), 0 0 0 7.5px var(--fg), 5px 8px 0 7.5px var(--line-2); color-scheme: dark; }
+.bp-field::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px); border-radius: inherit; }
+.bp-field.is-show { border-color: var(--fg); }
+.bp-field circle { fill: #eaf5f2; filter: drop-shadow(0 0 3px color-mix(in oklab, var(--game) 70%, #fff)); }
+.bp-field.is-reveal circle { fill: var(--game); opacity: 0.85; }
+.bp-field .bp-gone, .bp-field .bp-lead, .bp-field .bp-reveal { color: #eaf5f2; }
+.bp-field .bp-reveal-label { color: #9fb3ad; }
